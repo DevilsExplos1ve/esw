@@ -2,10 +2,15 @@
 
 ## Project Implementation
 
-The ESP32 firmware for controlling a TB6600 stepper motor driver is in
-[`esp32_tb6600`](esp32_tb6600/). See
-[`esp32_tb6600/setup.md`](esp32_tb6600/setup.md) for wiring, configuration,
-dependencies, upload steps, and troubleshooting.
+The implementation is split into two areas:
+
+- [`Hardware`](Hardware/) contains firmware that directly controls the ESP32,
+  TB6600 driver, and stepper motor.
+- [`IoT`](IoT/) is reserved for networking, remote control, telemetry, and cloud
+  integration.
+
+See [`Hardware/esp32_tb6600/setup.md`](Hardware/esp32_tb6600/setup.md) for
+wiring, configuration, dependencies, upload steps, and troubleshooting.
 
 AI assistance is documented in [`AI_USAGE.md`](AI_USAGE.md).
 
