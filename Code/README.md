@@ -1,5 +1,14 @@
 # Code Repository Guidelines
 
+## Project Implementation
+
+The ESP32 firmware for controlling a TB6600 stepper motor driver is in
+[`esp32_tb6600`](esp32_tb6600/). See
+[`esp32_tb6600/setup.md`](esp32_tb6600/setup.md) for wiring, configuration,
+dependencies, upload steps, and troubleshooting.
+
+AI assistance is documented in [`AI_USAGE.md`](AI_USAGE.md).
+
 This folder must contain the complete implementation of the project. All code must be organized in a clear, modular, and maintainable structure.
 
 ## 1. Code Structure
