@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ESP32 Stepper Motion Console</title>
+  <style>
+    :root{--bg:#e8edf2;--panel:#fff;--soft:#f4f7fa;--line:#cbd5e1;--ink:#172033;--muted:#64748b;--blue:#0785c6;--amber:#d97706;--green:#059669;--red:#dc2626;--mono:"Cascadia Code","SFMono-Regular",Consolas,monospace}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled,input:disabled{cursor:not-allowed;opacity:.48}
+    header{height:54px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 1px 3px #0f172a12}
+    .brand,.status-group,.status{display:flex;align-items:center}.brand{gap:11px}.brand svg{color:var(--blue)}h1{font-size:15px;letter-spacing:.13em;margin:0}.tag{padding:2px 6px;border:1px solid #bae6fd;background:#e0f2fe;color:var(--blue);border-radius:2px;font:700 10px var(--mono)}.status-group{gap:16px}.status{gap:8px;padding:5px 10px;border:1px solid var(--line);border-radius:4px;font:700 12px var(--mono);letter-spacing:.05em}.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.status.ready{color:var(--green);border-color:#6ee7b7;background:#ecfdf5}.status.ready .dot{background:var(--green)}.status.moving{color:var(--amber);border-color:#fcd34d;background:#fffbeb}.status.moving .dot{background:var(--amber);animation:pulse .7s alternate infinite}.status.fault,.status.disconnected{color:var(--red);border-color:#fca5a5;background:#fef2f2}.status.fault .dot,.status.disconnected .dot{background:var(--red)}.sync{color:var(--muted);font:11px var(--mono)}
+    main{max-width:1440px;margin:auto;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.column{display:flex;flex-direction:column;gap:20px}.panel{background:var(--panel);border:1px solid var(--line);border-top:3px solid #39a8e8;border-radius:5px;box-shadow:0 3px 10px #0f172a0d;overflow:hidden}.panel-head{min-height:43px;padding:8px 18px;background:var(--soft);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between}.panel-title{display:flex;align-items:center;gap:9px;font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}.panel-title:before{content:"";width:4px;height:13px;background:var(--blue);box-shadow:9px 0 var(--blue)}.panel-body{padding:18px}
+    .motor-area{text-align:center;padding:20px}.motor-wrap{width:min(100%,390px);margin:auto}.motor{display:block;width:100%;filter:drop-shadow(0 6px 10px #0f172a12)}#rotor,#target-marker{transform-origin:200px 200px;transition:transform .24s linear}.coil{fill:#dce5ef;stroke:#94a3b8;transition:fill .15s}.moving .coil:nth-of-type(odd){animation:coil-a .4s steps(1) infinite}.moving .coil:nth-of-type(even){animation:coil-b .4s steps(1) infinite}.angle{margin-top:4px;color:var(--blue);font:700 34px var(--mono);font-variant-numeric:tabular-nums}.caption{color:var(--muted);font:700 10px var(--mono);letter-spacing:.13em}.direction{display:inline-block;margin-top:9px;padding:3px 9px;background:var(--soft);border:1px solid var(--line);border-radius:3px;color:var(--muted);font:700 10px var(--mono)}
+    .telemetry{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric{min-width:0;padding:12px;background:#f8fafc;border:1px solid var(--line);border-radius:4px}.label{display:block;margin-bottom:9px;color:var(--muted);font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase}.value{font:700 21px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}.unit{font-size:11px;color:var(--muted)}.blue{color:var(--blue)}.amber{color:var(--amber)}.green{color:var(--green)}.red{color:var(--red)}
+    .control{margin-bottom:19px}.input-row{display:flex;gap:10px}input{min-width:0;flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:4px;background:#f8fafc;color:var(--ink);font-family:var(--mono);outline:none}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #0284c726}button{padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:700 11px var(--mono);letter-spacing:.04em;text-transform:uppercase}button:hover:not(:disabled){background:#f1f5f9}button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.primary{background:#88bfdb;color:#fff;border-color:#88bfdb}.primary:hover:not(:disabled){background:var(--blue)}.grid-6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.warning{color:var(--amber);background:#fffbeb;border-color:#fde68a}.stop{width:100%;margin-top:16px;padding:14px;background:#dc8d90;color:#fff;border-color:#dc8d90;font-size:14px}.stop:hover:not(:disabled){background:var(--red)}.divider{border-top:1px solid #e2e8f0;padding-top:16px}
+    .error{display:none;margin-bottom:14px;padding:9px 12px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:3px;font:11px var(--mono)}.error.show{display:block}.log{height:170px;overflow:auto;padding:11px 15px;background:#f8fafc;border:1px solid var(--line);border-radius:4px;font:11px/1.7 var(--mono)}.entry{display:grid;grid-template-columns:70px 1fr;gap:8px}.entry time{color:var(--muted)}.entry.error-log{color:var(--red)}.entry.success{color:var(--green)}
+    @keyframes pulse{to{opacity:.45;transform:scale(.8)}}@keyframes coil-a{0%,49%{fill:#f59e0b}50%,100%{fill:#dce5ef}}@keyframes coil-b{0%,49%{fill:#dce5ef}50%,100%{fill:#0785c6}}
+    @media(max-width:1024px){main{grid-template-columns:1fr}.telemetry{grid-template-columns:repeat(4,1fr)}}@media(max-width:640px){header{height:auto;padding:12px 15px;align-items:flex-start}.tag,.sync{display:none}h1{font-size:12px}main{padding:12px;gap:12px}.column{gap:12px}.panel-body{padding:13px}.motor-area{padding:10px}.telemetry{grid-template-columns:repeat(2,1fr)}.input-row{flex-direction:column}.grid-6{grid-template-columns:repeat(3,1fr)}.grid-3{grid-template-columns:1fr}.value{font-size:18px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
+      <h1>Motion Control Center</h1><span class="tag">ESP32-STEPPER V1.2</span>
+    </div>
+    <div class="status-group"><div id="status" class="status"><span class="dot"></span><span id="status-text">CONNECTING</span></div><div class="sync">Updated: <span id="sync">--:--:--</span></div></div>
+  </header>
+  <main>
+    <div class="column">
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Physical Motor Dial &amp; Rotor</span><span id="drive-tag" class="tag">DE-ENERGIZED</span></div>
+        <div class="motor-area">
+          <div class="motor-wrap" id="motor-wrap">
+            <svg class="motor" viewBox="0 0 400 400" role="img" aria-label="Live stepper motor position">
+              <rect x="25" y="25" width="350" height="350" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+              <g fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"><circle cx="50" cy="50" r="9"/><circle cx="350" cy="50" r="9"/><circle cx="50" cy="350" r="9"/><circle cx="350" cy="350" r="9"/></g>
+              <circle cx="200" cy="200" r="161" fill="none" stroke="#cbd5e1" stroke-width="2"/><circle cx="200" cy="200" r="144" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+              <g stroke="#334155" stroke-width="2"><path d="M200 39v15M361 200h-15M200 361v-15M39 200h15M314 86l-10 10M314 314l-10-10M86 314l10-10M86 86l10 10"/></g>
+              <g fill="#475569" font-family="monospace" font-size="10" font-weight="700"><text x="200" y="59" text-anchor="middle">0° / 360°</text><text x="337" y="204" text-anchor="end">90°</text><text x="200" y="344" text-anchor="middle">180°</text><text x="63" y="204">270°</text></g>
+              <circle cx="200" cy="200" r="130" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+              <g id="coils">
+                <rect class="coil" x="186" y="78" width="28" height="40" rx="2"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(45 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(90 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(135 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(180 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(225 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(270 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(315 200 200)"/>
+              </g>
+              <circle cx="200" cy="200" r="74" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+              <g id="target-marker"><path d="M200 27l-8 15h16z" fill="#d97706"/><path d="M200 42v28" stroke="#d97706" stroke-dasharray="3 3" stroke-width="2"/></g>
+              <g id="rotor"><circle cx="200" cy="200" r="69" fill="#f8fafc" stroke="#64748b" stroke-width="2"/><g stroke="#cbd5e1" stroke-width="2"><path d="M200 131v138M131 200h138M151 151l98 98M151 249l98-98"/></g><circle cx="200" cy="200" r="44" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><circle cx="200" cy="200" r="22" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><path d="M197 200l3-66 3 66z" fill="#0785c6"/><circle cx="200" cy="200" r="6" fill="#fff" stroke="#0785c6" stroke-width="2"/></g>
+            </svg>
+          </div>
+          <div id="angle" class="angle">0.000°</div><div class="caption">Actual Rotor Position</div><div id="direction" class="direction">■ STOPPED</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Real-Time Telemetry Matrix</span><span class="tag">250MS LOOP</span></div>
+        <div class="panel-body telemetry">
+          <div class="metric"><span class="label">Actual Angle</span><span class="value blue"><span id="actual">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Target Angle</span><span class="value amber"><span id="target">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Expected Angle</span><span class="value"><span id="expected">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Tracking Error</span><span id="error-wrap" class="value"><span id="error">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Drive Stage</span><span id="enabled" class="value">--</span></div>
+          <div class="metric"><span class="label">Motion State</span><span id="moving" class="value">--</span></div>
+          <div class="metric"><span class="label">Fault Condition</span><span id="fault" class="value">--</span></div>
+          <div class="metric"><span class="label">Controller Comms</span><span id="connection" class="value red">OFFLINE</span></div>
+        </div>
+      </section>
+    </div>
+    <div class="column">
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Position &amp; Motion Command</span></div>
+        <div class="panel-body">
+          <div id="error-banner" class="error" role="alert"></div>
+          <form id="move-form" class="control"><label class="label" for="target-input">Target Absolute Angle (0.000° - 360.000°)</label><div class="input-row"><input id="target-input" type="number" min="0" max="360" step="0.001" placeholder="0.000"><button class="primary" type="submit">▷ Move to Angle</button></div></form>
+          <div class="control"><span class="label">Quick Presets</span><div class="grid-6" id="presets"><button data-angle="0">0°</button><button data-angle="45">45°</button><button data-angle="90">90°</button><button data-angle="180">180°</button><button data-angle="270">270°</button><button data-angle="360">360°</button></div></div>
+          <div class="control"><span class="label">Relative Step / Jog</span><div class="grid-4" id="jogs"><button data-jog="-10">-10°</button><button data-jog="-1">-1°</button><button data-jog="1">+1°</button><button data-jog="10">+10°</button></div></div>
+          <div class="grid-3"><button id="toggle" type="button">Enable Drive</button><button id="reset" type="button">Zero Calibrate</button><button id="clear-fault" class="warning" type="button">Clear Fault</button></div>
+          <div class="divider"><button id="stop" class="stop" type="button">■ E-Stop / Halt</button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Controller Events &amp; Audit Log</span><button id="clear-log" class="tag" type="button">CLEAR</button></div>
+        <div class="panel-body"><div id="log" class="log" role="log" aria-live="polite"></div></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    (()=>{
+      "use strict";
+      const $=id=>document.getElementById(id);
+      const ui={status:$("status"),statusText:$("status-text"),sync:$("sync"),driveTag:$("drive-tag"),motor:$("motor-wrap"),rotor:$("rotor"),marker:$("target-marker"),angle:$("angle"),direction:$("direction"),actual:$("actual"),target:$("target"),expected:$("expected"),error:$("error"),errorWrap:$("error-wrap"),enabled:$("enabled"),moving:$("moving"),fault:$("fault"),connection:$("connection"),banner:$("error-banner"),form:$("move-form"),input:$("target-input"),toggle:$("toggle"),reset:$("reset"),clearFault:$("clear-fault"),stop:$("stop"),presets:$("presets"),jogs:$("jogs"),log:$("log")};
+      const state={connected:false,data:null,lastAngle:null,visualAngle:0,polling:false,busy:false,lastStatus:""};
+      const fmt=n=>Number(n).toFixed(3);
+      const normalize=n=>((n%360)+360)%360;
+      function log(message,type=""){
+        const row=document.createElement("div"),time=document.createElement("time"),text=document.createElement("span");
+        row.className=`entry ${type}`;time.textContent=new Date().toLocaleTimeString([], {hour12:false});text.textContent=message;row.append(time,text);ui.log.prepend(row);while(ui.log.children.length>10)ui.log.lastChild.remove();
+      }
+      function setStatus(name){
+        const key=name.toLowerCase();ui.status.className=`status ${key}`;ui.statusText.textContent=name.toUpperCase();
+        if(state.lastStatus!==name){if(state.lastStatus)log(`Controller state: ${name}`,name==="Disconnected"?"error-log":"");state.lastStatus=name;}
+      }
+      function showError(message){ui.banner.textContent=message;ui.banner.classList.add("show");}
+      function clearError(){ui.banner.classList.remove("show");}
+      function controls(){
+        const d=state.data,offline=!state.connected,busy=state.busy,locked=offline||busy||!d?.enabled||d?.fault;
+        ui.input.disabled=locked;ui.form.querySelector("button").disabled=locked;ui.presets.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.jogs.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.stop.disabled=offline||busy||!d?.moving;ui.toggle.disabled=offline||busy;ui.reset.disabled=offline||busy||d?.moving;ui.clearFault.disabled=offline||busy||!d?.fault;ui.toggle.textContent=d?.enabled?"Disable Drive":"Enable Drive";
+      }
+      function render(d){
+        const actual=Number(d.actual),target=Number(d.target),error=Number(d.error),expected=Number(d.expected);
+        if(state.lastAngle===null)state.visualAngle=actual;else{let delta=actual-state.lastAngle;if(delta>180)delta-=360;if(delta<-180)delta+=360;state.visualAngle+=delta;}state.lastAngle=actual;
+        ui.rotor.style.transform=`rotate(${state.visualAngle}deg)`;ui.marker.style.transform=`rotate(${target}deg)`;ui.motor.classList.toggle("moving",d.moving);
+        ui.angle.textContent=`${fmt(actual)}°`;ui.actual.textContent=fmt(actual);ui.target.textContent=fmt(target);ui.expected.textContent=fmt(expected);ui.error.textContent=fmt(error);
+        ui.errorWrap.className=`value ${Math.abs(error)>.1?"amber":"green"}`;ui.enabled.textContent=d.enabled?"ENABLED":"DISABLED";ui.enabled.className=`value ${d.enabled?"green":"red"}`;ui.moving.textContent=d.moving?"MOVING":"STOPPED";ui.moving.className=`value ${d.moving?"amber":""}`;ui.fault.textContent=d.fault?"FAULT":"CLEAR";ui.fault.className=`value ${d.fault?"red":"green"}`;ui.connection.textContent="ONLINE";ui.connection.className="value green";ui.driveTag.textContent=d.enabled?"ENERGIZED":"DE-ENERGIZED";
+        const dir=error>0?"↻ CW":error<0?"↺ CCW":"■ STOPPED";ui.direction.textContent=d.moving?dir:"■ STOPPED";
+        setStatus(d.fault?"Fault":!d.enabled?"Disabled":d.moving?"Moving":"Ready");controls();
+      }
+      async function request(path,options={}){
+        const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),2000);
+        try{const response=await fetch(path,{...options,signal:abort.signal,headers:{"Content-Type":"application/json",...(options.headers||{})}});if(!response.ok)throw new Error(`HTTP ${response.status}`);return await response.json();}finally{clearTimeout(timer);}
+      }
+      async function poll(){
+        if(state.polling)return;state.polling=true;
+        try{const data=await request("/api/status");const reconnected=!state.connected;state.connected=true;state.data=data;ui.sync.textContent=new Date().toLocaleTimeString([], {hour12:false});clearError();render(data);if(reconnected)log("Controller connected.","success");}
+        catch(error){if(state.connected)log("Controller connection lost.","error-log");state.connected=false;setStatus("Disconnected");ui.connection.textContent="OFFLINE";ui.connection.className="value red";showError(`Controller unavailable: ${error.message}`);controls();}
+        finally{state.polling=false;}
+      }
+      async function command(path,body,label){
+        if(state.busy)return;state.busy=true;controls();
+        try{const data=await request(path,{method:"POST",body:body?JSON.stringify(body):undefined});state.data=data;state.connected=true;clearError();render(data);log(label,"success");}
+        catch(error){showError(`${label} failed: ${error.message}`);log(`${label} failed.`,"error-log");}
+        finally{state.busy=false;controls();}
+      }
+      function move(angle){if(!Number.isFinite(angle)||angle<0||angle>360){showError("Enter an angle from 0 to 360 degrees.");return;}ui.input.value=fmt(angle);command("/api/move",{target:angle},`Move command: ${fmt(angle)}°`);}
+      ui.form.addEventListener("submit",event=>{event.preventDefault();move(Number(ui.input.value));});
+      ui.presets.addEventListener("click",event=>{const button=event.target.closest("button[data-angle]");if(button)move(Number(button.dataset.angle));});
+      ui.jogs.addEventListener("click",event=>{const button=event.target.closest("button[data-jog]");if(button&&state.data)move(normalize(Number(state.data.actual)+Number(button.dataset.jog)));});
+      ui.toggle.addEventListener("click",()=>command("/api/toggle-enable",null,"Drive state toggled."));ui.reset.addEventListener("click",()=>command("/api/reset-zero",null,"Zero position reset."));ui.clearFault.addEventListener("click",()=>command("/api/clear-fault",null,"Fault cleared."));ui.stop.addEventListener("click",()=>command("/api/stop",null,"Motor halted."));$("clear-log").addEventListener("click",()=>{ui.log.replaceChildren();log("Event log cleared.");});
+      log("Console initialized. Connecting to /api/status...");poll();setInterval(poll,250);
+    })();
+  </script>
+</body>
+</html>
