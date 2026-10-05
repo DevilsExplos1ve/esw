@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ESP32 Stepper Motion Console</title>
+  <title>ESP32 Open-Loop Stepper Motion Console</title>
   <style>
     :root{--bg:#e8edf2;--panel:#fff;--soft:#f4f7fa;--line:#cbd5e1;--ink:#172033;--muted:#64748b;--blue:#0785c6;--amber:#d97706;--green:#059669;--red:#dc2626;--mono:"Cascadia Code","SFMono-Regular",Consolas,monospace}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}button:disabled,input:disabled{cursor:not-allowed;opacity:.48}
@@ -23,7 +23,7 @@
   <header>
     <div class="brand">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
-      <h1>Motion Control Center</h1><span class="tag">ESP32-STEPPER V1.2</span>
+      <h1>Motion Control Center</h1><span class="tag">ESP32 OPEN-LOOP V1.0</span>
     </div>
     <div class="status-group"><div id="status" class="status"><span class="dot"></span><span id="status-text">CONNECTING</span></div><div class="sync">Updated: <span id="sync">--:--:--</span></div></div>
   </header>
@@ -48,16 +48,16 @@
               <g id="rotor"><circle cx="200" cy="200" r="69" fill="#f8fafc" stroke="#64748b" stroke-width="2"/><g stroke="#cbd5e1" stroke-width="2"><path d="M200 131v138M131 200h138M151 151l98 98M151 249l98-98"/></g><circle cx="200" cy="200" r="44" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><circle cx="200" cy="200" r="22" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><path d="M197 200l3-66 3 66z" fill="#0785c6"/><circle cx="200" cy="200" r="6" fill="#fff" stroke="#0785c6" stroke-width="2"/></g>
             </svg>
           </div>
-          <div id="angle" class="angle">0.000°</div><div class="caption">Actual Rotor Position</div><div id="direction" class="direction">■ STOPPED</div>
+          <div id="angle" class="angle">0.000°</div><div class="caption">Estimated Rotor Position</div><div id="direction" class="direction">■ STOPPED</div>
         </div>
       </section>
       <section class="panel">
         <div class="panel-head"><span class="panel-title">Real-Time Telemetry Matrix</span><span class="tag">250MS LOOP</span></div>
         <div class="panel-body telemetry">
-          <div class="metric"><span class="label">Actual Angle</span><span class="value blue"><span id="actual">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Estimated Angle</span><span class="value blue"><span id="actual">0.000</span><span class="unit">°</span></span></div>
           <div class="metric"><span class="label">Target Angle</span><span class="value amber"><span id="target">0.000</span><span class="unit">°</span></span></div>
           <div class="metric"><span class="label">Expected Angle</span><span class="value"><span id="expected">0.000</span><span class="unit">°</span></span></div>
-          <div class="metric"><span class="label">Tracking Error</span><span id="error-wrap" class="value"><span id="error">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Remaining Command</span><span id="error-wrap" class="value"><span id="error">0.000</span><span class="unit">°</span></span></div>
           <div class="metric"><span class="label">Drive Stage</span><span id="enabled" class="value">--</span></div>
           <div class="metric"><span class="label">Motion State</span><span id="moving" class="value">--</span></div>
           <div class="metric"><span class="label">Fault Condition</span><span id="fault" class="value">--</span></div>

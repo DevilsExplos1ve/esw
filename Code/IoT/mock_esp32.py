@@ -101,7 +101,7 @@ class MockController:
 
 
 controller = MockController()
-WEB_ROOT = Path(__file__).parent
+WEB_ROOT = Path(__file__).parent / "openloop" / "data"
 
 
 class RequestHandler(BaseHTTPRequestHandler):

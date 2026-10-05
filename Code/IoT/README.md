@@ -3,12 +3,13 @@
 This directory is reserved for the project's IoT implementation, including
 ESP32 networking, device APIs, telemetry, remote control, and cloud integration.
 
-Hardware-only motor tests remain in [`../Hardware`](../Hardware/). Add IoT
-source code and its setup instructions here when that part is implemented.
+Hardware-only motor tests remain in [`../Hardware`](../Hardware/). The
+PlatformIO-based IoT controller project and setup instructions are in
+[`openloop`](openloop/README.md).
 
-The controller dashboard is in [`index.html`](index.html). It expects the
-ESP32 controller API at the same origin, or can be served locally while the
-API endpoint is adjusted for the device address.
+The controller dashboard is in [`openloop/data/index.html`](openloop/data/index.html).
+It is served by the PlatformIO ESP32 project in [`openloop`](openloop/README.md)
+and is also used by the local mock below.
 
 ## Local ESP32 mock
 
