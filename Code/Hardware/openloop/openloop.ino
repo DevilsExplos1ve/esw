@@ -1,26 +1,36 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
+#include <SPI.h>
+#include <TMCStepper.h>
 #include <WebServer.h>
 #include <WiFi.h>
 #include <math.h>
 
-// Set these before uploading. Keep credentials local; do not commit real ones.
+// Wi-Fi credentials. Change back to "CHANGE_ME" before committing to GitHub.
 #ifndef WIFI_SSID
-#define WIFI_SSID "CHANGE_ME"
+#define WIFI_SSID "Dan"
 #endif
 #ifndef WIFI_PASSWORD
-#define WIFI_PASSWORD "CHANGE_ME"
+#define WIFI_PASSWORD "mewt6566"
 #endif
 
-// Match the wiring and DIP-switch microstep setting of your TB6600 setup.
-constexpr uint8_t STEP_PIN = 26;
-constexpr uint8_t DIR_PIN = 27;
-constexpr uint8_t ENABLE_PIN = 25;
+// ---------------- TMC5160 wiring (matches the hardware test sketch) ----------------
+constexpr uint8_t STEP_PIN = 2;
+constexpr uint8_t DIR_PIN = 15;
+constexpr uint8_t ENABLE_PIN = 4;     // TMC5160 DRV_ENN: LOW = driver on
+constexpr uint8_t CS_PIN = 5;
+constexpr uint8_t MOSI_PIN = 23;
+constexpr uint8_t MISO_PIN = 19;
+constexpr uint8_t SCK_PIN = 18;
+
+constexpr float R_SENSE = 0.075f;     // Sense resistor on the TMC5160 board
+constexpr uint16_t MOTOR_CURRENT_MA = 800;
+
 constexpr bool ENABLE_ACTIVE_LOW = true;
 constexpr int8_t CLOCKWISE_LEVEL = HIGH;
 constexpr uint16_t MOTOR_FULL_STEPS_PER_REV = 200;
-constexpr uint16_t MICROSTEPS = 16;
+constexpr uint16_t MICROSTEPS = 16;   // Also sent to the TMC5160 in setupDriver()
 constexpr uint32_t STEP_INTERVAL_US = 1200;
 constexpr uint32_t STEP_PULSE_US = 3;
 constexpr uint32_t MOVE_TIMEOUT_MS = 30000;
@@ -29,6 +39,7 @@ constexpr int64_t STEPS_PER_REV =
     static_cast<int64_t>(MOTOR_FULL_STEPS_PER_REV) * MICROSTEPS;
 constexpr double DEGREES_PER_STEP = 360.0 / STEPS_PER_REV;
 
+TMC5160Stepper driver(CS_PIN, R_SENSE, MOSI_PIN, MISO_PIN, SCK_PIN);
 WebServer server(80);
 
 // This is an open-loop estimate only. Missed steps are not detected, and the
@@ -64,6 +75,28 @@ double targetAngle() {
 void updateEnablePin() {
   const bool pinHigh = enabled ? !ENABLE_ACTIVE_LOW : ENABLE_ACTIVE_LOW;
   digitalWrite(ENABLE_PIN, pinHigh ? HIGH : LOW);
+}
+
+// The TMC5160 starts with its output stage off and no motor current.
+// These SPI settings turn it on and set current/microstepping.
+void setupDriver() {
+  SPI.begin(SCK_PIN, MISO_PIN, MOSI_PIN, CS_PIN);
+  pinMode(CS_PIN, OUTPUT);
+  digitalWrite(CS_PIN, HIGH);
+
+  driver.begin();
+  driver.toff(4);
+  driver.blank_time(24);
+  driver.en_pwm_mode(0);
+  driver.pwm_autoscale(1);
+  driver.rms_current(MOTOR_CURRENT_MA);
+  driver.microsteps(MICROSTEPS);
+  driver.intpol(true);
+
+  // 0 = SPI talking to the TMC5160 fine. 1 or 2 = check SPI wiring / driver power.
+  const uint8_t result = driver.test_connection();
+  Serial.print("TMC5160 SPI test: ");
+  Serial.println(result == 0 ? "OK" : "FAILED (check SPI wires and motor power)");
 }
 
 String statusJson() {
@@ -206,6 +239,7 @@ void controlLoop() {
 
 void connectWifi() {
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);  // Faster, steadier replies to the dashboard.
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.print("Connecting to Wi-Fi");
   while (WiFi.status() != WL_CONNECTED) {
@@ -224,7 +258,9 @@ void setup() {
   pinMode(ENABLE_PIN, OUTPUT);
   digitalWrite(STEP_PIN, LOW);
   digitalWrite(DIR_PIN, LOW);
-  updateEnablePin();
+  updateEnablePin();  // Starts disabled; the dashboard Enable button turns it on.
+
+  setupDriver();
 
   if (!LittleFS.begin(false)) {
     Serial.println("LittleFS mount failed; upload the filesystem image.");
