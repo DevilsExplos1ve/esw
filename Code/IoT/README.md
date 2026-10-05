@@ -11,6 +11,9 @@ The controller dashboard is in [`openloop/data/index.html`](openloop/data/index.
 It is served by the PlatformIO ESP32 project in [`openloop`](openloop/README.md)
 and is also used by the local mock below.
 
+For a standalone MT6835 encoder check using Arduino IDE, see
+[`mt6835_arduino_ide`](mt6835_arduino_ide/README.md).
+
 ## Local ESP32 mock
 
 Use the dependency-free mock to test dashboard communication without hardware:
