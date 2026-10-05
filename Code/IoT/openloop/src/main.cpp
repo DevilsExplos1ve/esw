@@ -6,8 +6,12 @@
 #include <math.h>
 
 // Set these before uploading. Keep credentials local; do not commit real ones.
-constexpr char WIFI_SSID[] = "CHANGE_ME";
-constexpr char WIFI_PASSWORD[] = "CHANGE_ME";
+#ifndef WIFI_SSID
+#define WIFI_SSID "CHANGE_ME"
+#endif
+#ifndef WIFI_PASSWORD
+#define WIFI_PASSWORD "CHANGE_ME"
+#endif
 
 // Match the wiring and DIP-switch microstep setting of your TB6600 setup.
 constexpr uint8_t STEP_PIN = 26;

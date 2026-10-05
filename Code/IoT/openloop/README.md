@@ -15,8 +15,9 @@ steps. Encoder feedback and PID can be introduced later behind the same API.
 ## Configure and upload
 
 1. Open this `openloop` folder in PlatformIO on the laptop that will upload it.
-2. In `src/main.cpp`, set `WIFI_SSID` and `WIFI_PASSWORD` to the Wi-Fi network
-   that the ESP32 and laptop can both join. Avoid committing real credentials.
+2. Create `.env` in this folder with `WIFI_SSID` and `WIFI_PASSWORD` for the
+   Wi-Fi network that the ESP32 and laptop can both join. Use `.env.example` as
+   a template. The local `.env` is ignored by Git and loaded during builds.
 3. Check the GPIO assignments, TB6600 input polarity, motor steps/revolution,
    and `MICROSTEPS` against your board and driver DIP switches.
 4. Connect the ESP32 over USB and select its serial port in PlatformIO.
