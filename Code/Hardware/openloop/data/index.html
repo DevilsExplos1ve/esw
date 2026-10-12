@@ -73,6 +73,7 @@
           <form id="move-form" class="control"><label class="label" for="target-input">Target Absolute Angle (0.000° - 360.000°)</label><div class="input-row"><input id="target-input" type="number" min="0" max="360" step="0.001" placeholder="0.000"><button class="primary" type="submit">▷ Move to Angle</button></div></form>
           <div class="control"><span class="label">Quick Presets</span><div class="grid-6" id="presets"><button data-angle="0">0°</button><button data-angle="45">45°</button><button data-angle="90">90°</button><button data-angle="180">180°</button><button data-angle="270">270°</button><button data-angle="360">360°</button></div></div>
           <div class="control"><span class="label">Relative Step / Jog</span><div class="grid-4" id="jogs"><button data-jog="-10">-10°</button><button data-jog="-1">-1°</button><button data-jog="1">+1°</button><button data-jog="10">+10°</button></div></div>
+          <form id="steps-form" class="control"><label class="label" for="steps-input">Relative Motion (configured driver microsteps; currently 16)</label><div class="input-row"><input id="steps-input" type="number" min="-20000" max="20000" step="1" required placeholder="e.g. 16 or -16"><button class="primary" type="submit">▷ Move Steps</button></div></form>
           <div class="grid-3"><button id="toggle" type="button">Enable Drive</button><button id="reset" type="button">Zero Calibrate</button><button id="clear-fault" class="warning" type="button">Clear Fault</button></div>
           <div class="divider"><button id="stop" class="stop" type="button">■ E-Stop / Halt</button></div>
         </div>
@@ -87,7 +88,7 @@
     (()=>{
       "use strict";
       const $=id=>document.getElementById(id);
-      const ui={status:$("status"),statusText:$("status-text"),sync:$("sync"),driveTag:$("drive-tag"),motor:$("motor-wrap"),rotor:$("rotor"),marker:$("target-marker"),angle:$("angle"),direction:$("direction"),actual:$("actual"),target:$("target"),expected:$("expected"),error:$("error"),errorWrap:$("error-wrap"),enabled:$("enabled"),moving:$("moving"),fault:$("fault"),connection:$("connection"),banner:$("error-banner"),form:$("move-form"),input:$("target-input"),toggle:$("toggle"),reset:$("reset"),clearFault:$("clear-fault"),stop:$("stop"),presets:$("presets"),jogs:$("jogs"),log:$("log")};
+      const ui={status:$("status"),statusText:$("status-text"),sync:$("sync"),driveTag:$("drive-tag"),motor:$("motor-wrap"),rotor:$("rotor"),marker:$("target-marker"),angle:$("angle"),direction:$("direction"),actual:$("actual"),target:$("target"),expected:$("expected"),error:$("error"),errorWrap:$("error-wrap"),enabled:$("enabled"),moving:$("moving"),fault:$("fault"),connection:$("connection"),banner:$("error-banner"),form:$("move-form"),input:$("target-input"),stepsForm:$("steps-form"),stepsInput:$("steps-input"),toggle:$("toggle"),reset:$("reset"),clearFault:$("clear-fault"),stop:$("stop"),presets:$("presets"),jogs:$("jogs"),log:$("log")};
       const state={connected:false,data:null,lastAngle:null,visualAngle:0,polling:false,busy:false,lastStatus:""};
       const fmt=n=>Number(n).toFixed(3);
       const normalize=n=>((n%360)+360)%360;
@@ -103,7 +104,7 @@
       function clearError(){ui.banner.classList.remove("show");}
       function controls(){
         const d=state.data,offline=!state.connected,busy=state.busy,locked=offline||busy||!d?.enabled||d?.fault;
-        ui.input.disabled=locked;ui.form.querySelector("button").disabled=locked;ui.presets.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.jogs.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.stop.disabled=offline||busy||!d?.moving;ui.toggle.disabled=offline||busy;ui.reset.disabled=offline||busy||d?.moving;ui.clearFault.disabled=offline||busy||!d?.fault;ui.toggle.textContent=d?.enabled?"Disable Drive":"Enable Drive";
+        ui.input.disabled=locked;ui.form.querySelector("button").disabled=locked;ui.stepsInput.disabled=locked;ui.stepsForm.querySelector("button").disabled=locked;ui.presets.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.jogs.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.stop.disabled=offline||busy||!d?.moving;ui.toggle.disabled=offline||busy;ui.reset.disabled=offline||busy||d?.moving;ui.clearFault.disabled=offline||busy||!d?.fault;ui.toggle.textContent=d?.enabled?"Disable Drive":"Enable Drive";
       }
       function render(d){
         const actual=Number(d.actual),target=Number(d.target),error=Number(d.error),expected=Number(d.expected);
@@ -132,6 +133,7 @@
       }
       function move(angle){if(!Number.isFinite(angle)||angle<0||angle>360){showError("Enter an angle from 0 to 360 degrees.");return;}ui.input.value=fmt(angle);command("/api/move",{target:angle},`Move command: ${fmt(angle)}°`);}
       ui.form.addEventListener("submit",event=>{event.preventDefault();move(Number(ui.input.value));});
+      ui.stepsForm.addEventListener("submit",event=>{event.preventDefault();const steps=Number(ui.stepsInput.value);if(!Number.isSafeInteger(steps)||steps===0||Math.abs(steps)>20000){showError("Enter a whole number of configured driver microsteps from -20,000 to 20,000, excluding zero.");return;}command("/api/move-steps",{steps},`Relative step command: ${steps} configured driver microsteps`);});
       ui.presets.addEventListener("click",event=>{const button=event.target.closest("button[data-angle]");if(button)move(Number(button.dataset.angle));});
       ui.jogs.addEventListener("click",event=>{const button=event.target.closest("button[data-jog]");if(button&&state.data)move(normalize(Number(state.data.actual)+Number(button.dataset.jog)));});
       ui.toggle.addEventListener("click",()=>command("/api/toggle-enable",null,"Drive state toggled."));ui.reset.addEventListener("click",()=>command("/api/reset-zero",null,"Zero position reset."));ui.clearFault.addEventListener("click",()=>command("/api/clear-fault",null,"Fault cleared."));ui.stop.addEventListener("click",()=>command("/api/stop",null,"Motor halted."));$("clear-log").addEventListener("click",()=>{ui.log.replaceChildren();log("Event log cleared.");});

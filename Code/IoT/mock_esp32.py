@@ -13,7 +13,13 @@ from urllib.parse import urlparse
 HOST = "127.0.0.1"
 PORT = 8000
 ANGLE_SPEED = 15.0
-TOLERANCE = 0.1
+MICROSTEPS_PER_FULL_STEP = 16
+FULL_STEPS_PER_REVOLUTION = 200
+STEP_ANGLE = 360.0 / (MICROSTEPS_PER_FULL_STEP * FULL_STEPS_PER_REVOLUTION)
+# Keep the arrival tolerance below one configured microstep so short moves are
+# not treated as already complete.
+TOLERANCE = STEP_ANGLE / 1000.0
+MAX_MOVE_STEPS = 20_000
 
 
 def normalize(angle: float) -> float:
@@ -31,6 +37,8 @@ class MockController:
         self.enabled = True
         self.moving = False
         self.fault = False
+        self.step_direction = 0
+        self.step_remaining = 0.0
         self.updated_at = time.monotonic()
         self.lock = threading.Lock()
 
@@ -40,8 +48,18 @@ class MockController:
         self.updated_at = now
         if not self.moving or not self.enabled or self.fault:
             return
-        error = shortest_error(self.target, self.actual)
         distance = ANGLE_SPEED * elapsed
+        if self.step_direction:
+            moved = min(distance, self.step_remaining)
+            self.actual = normalize(self.actual + self.step_direction * moved)
+            self.step_remaining -= moved
+            if self.step_remaining <= TOLERANCE:
+                self.actual = self.target
+                self.step_remaining = 0.0
+                self.step_direction = 0
+                self.moving = False
+            return
+        error = shortest_error(self.target, self.actual)
         if abs(error) <= TOLERANCE or abs(error) <= distance:
             self.actual = self.target
             self.moving = False
@@ -68,14 +86,36 @@ class MockController:
         with self.lock:
             self.update()
             self.target = normalize(target)
+            self.step_direction = 0
+            self.step_remaining = 0.0
             self.fault = False
             self.moving = self.enabled and abs(shortest_error(self.target, self.actual)) > TOLERANCE
+            return self.status_unlocked()
+
+    def move_steps(self, steps: int) -> dict[str, object]:
+        with self.lock:
+            self.update()
+            if self.fault:
+                raise ValueError("Clear the motion timeout fault before moving.")
+            if not self.enabled:
+                raise ValueError("Enable the motor before moving.")
+            if steps == 0:
+                raise ValueError("Step count must not be zero.")
+            if abs(steps) > MAX_MOVE_STEPS:
+                raise ValueError("Step count exceeds the safe move limit.")
+            delta = round(steps * STEP_ANGLE, 10)
+            self.target = normalize(self.actual + delta)
+            self.step_direction = 1 if steps > 0 else -1
+            self.step_remaining = abs(delta)
+            self.moving = True
             return self.status_unlocked()
 
     def stop(self) -> dict[str, object]:
         with self.lock:
             self.update()
             self.moving = False
+            self.step_direction = 0
+            self.step_remaining = 0.0
             return self.status_unlocked()
 
     def reset(self) -> dict[str, object]:
@@ -84,6 +124,8 @@ class MockController:
             self.target = self.actual = 0.0
             self.fault = False
             self.moving = False
+            self.step_direction = 0
+            self.step_remaining = 0.0
             return self.status_unlocked()
 
     def toggle_enable(self) -> dict[str, object]:
@@ -92,6 +134,8 @@ class MockController:
             self.enabled = not self.enabled
             if not self.enabled:
                 self.moving = False
+                self.step_direction = 0
+                self.step_remaining = 0.0
             return self.status_unlocked()
 
     def clear_fault(self) -> dict[str, object]:
@@ -138,6 +182,18 @@ class RequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
+        if path == "/api/move-steps":
+            body = self.read_json()
+            steps = body.get("steps") if body is not None else None
+            if isinstance(steps, bool) or not isinstance(steps, int):
+                self.send_json({"error": "steps must be a signed integer"}, 400)
+                return
+            try:
+                self.send_json(controller.move_steps(steps))
+            except ValueError as error:
+                status = 409 if "Enable" in str(error) or "fault" in str(error) else 400
+                self.send_json({"error": str(error)}, status)
+            return
         if path == "/api/move":
             body = self.read_json()
             if body is None or not isinstance(body.get("target"), (int, float)):

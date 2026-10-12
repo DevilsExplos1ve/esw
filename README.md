@@ -1,11 +1,18 @@
 # Project Title
 
 ### Team Details
-- Team Number: <Enter team number>
-- Team Name: <Enter team name>
-- Course/Module: <Enter course name>
+- Team Number: 50 
+- Team Name: Charukupally 
+- Course/Module: Embedded Systems Workshop 
 
 ---
+
+# Project Details 
+
+hardware used 
+- MT6835 Magnetic Encoder Module (1 unit) - https://robu.in/product/mt6835-magnetic-encoder-module-pwm-spi-brushless-motor-21bit-encoder-with-magnet-to-replace-as5048-ab-16384/
+- 4mm x 4mm N52 Neodymium Magnets (20 units) - https://patelmagnets.com/shop/4-x-4mm-neodymium-magnet/?attribute_pa_grade=n52-neodymium-magnets
+
 
 # Repository Instructions
 

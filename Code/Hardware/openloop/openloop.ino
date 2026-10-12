@@ -34,6 +34,8 @@ constexpr uint16_t MICROSTEPS = 16;   // Also sent to the TMC5160 in setupDriver
 constexpr uint32_t STEP_INTERVAL_US = 1200;
 constexpr uint32_t STEP_PULSE_US = 3;
 constexpr uint32_t MOVE_TIMEOUT_MS = 30000;
+// Leaves margin under MOVE_TIMEOUT_MS for loop and HTTP scheduling overhead.
+constexpr int64_t MAX_MOVE_STEPS = 20000;
 
 constexpr int64_t STEPS_PER_REV =
     static_cast<int64_t>(MOTOR_FULL_STEPS_PER_REV) * MICROSTEPS;
@@ -171,6 +173,43 @@ void handleMove() {
   sendStatus();
 }
 
+void handleMoveSteps() {
+  JsonDocument body;
+  const DeserializationError parseError = deserializeJson(body, server.arg("plain"));
+  if (parseError || !body["steps"].is<int64_t>()) {
+    sendError(400, "A signed integer step count is required.");
+    return;
+  }
+
+  const int64_t steps = body["steps"].as<int64_t>();
+  if (steps == 0) {
+    sendError(400, "Step count must not be zero.");
+    return;
+  }
+  if (steps < -MAX_MOVE_STEPS || steps > MAX_MOVE_STEPS) {
+    sendError(400, "Step count exceeds the safe move limit.");
+    return;
+  }
+  if (faulted) {
+    sendError(409, "Clear the motion timeout fault before moving.");
+    return;
+  }
+  if (!enabled) {
+    sendError(409, "Enable the motor before moving.");
+    return;
+  }
+  if ((steps > 0 && currentStep > INT64_MAX - steps) ||
+      (steps < 0 && currentStep < INT64_MIN - steps)) {
+    sendError(400, "Requested target position is out of range.");
+    return;
+  }
+
+  targetStep = currentStep + steps;
+  moving = enabled && targetStep != currentStep;
+  moveStartedAtMs = millis();
+  sendStatus();
+}
+
 void handleStop() {
   moving = false;
   targetStep = currentStep;
@@ -271,6 +310,7 @@ void setup() {
   server.on("/index.html", HTTP_GET, handleRoot);
   server.on("/api/status", HTTP_GET, sendStatus);
   server.on("/api/move", HTTP_POST, handleMove);
+  server.on("/api/move-steps", HTTP_POST, handleMoveSteps);
   server.on("/api/stop", HTTP_POST, handleStop);
   server.on("/api/toggle-enable", HTTP_POST, handleToggleEnable);
   server.on("/api/reset-zero", HTTP_POST, handleResetZero);
