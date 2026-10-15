@@ -563,6 +563,45 @@ void controlLoop() {
   if (currentStep == targetStep) moving = false;
 }
 
+// Boot-time MT6835 SPI self-test, mirroring the TMC5160 test_connection() check.
+// Does several reads and reports whether the encoder is talking over SPI, whether
+// the CRC validates, and whether the magnetic field is usable.
+void testEncoder() {
+  constexpr int kReads = 8;
+  int good = 0, noSignal = 0, crcBad = 0;
+  EncRead last = {0, 0, false, true};
+  for (int i = 0; i < kReads; i++) {
+    last = readEncoder();
+    if (last.noSignal) noSignal++;
+    else if (!last.crcOk) crcBad++;
+    else good++;
+    delay(2);
+  }
+
+  Serial.print("MT6835 SPI test: ");
+  if (noSignal == kReads) {
+    // MISO stuck high or low every read: the encoder never drove the bus.
+    Serial.println("FAILED (no signal - check CSN/GPIO22, MISO/GPIO19, 3V3 and GND)");
+  } else if (good == 0) {
+    // It responds, but no CRC ever matched: clocking/data-line/mode problem.
+    Serial.println("FAILED (responding but all CRC bad - check SCK/MOSI wiring and SPI mode 3)");
+  } else {
+    Serial.print("OK (");
+    Serial.print(good);
+    Serial.print('/');
+    Serial.print(kReads);
+    Serial.print(" good, raw=");
+    Serial.print(last.raw);
+    Serial.print(", angle=");
+    Serial.print(360.0 * last.raw / ENC_COUNTS_PER_REV, 2);
+    Serial.print(" deg");
+    if (last.status & 0x02) Serial.print(", WEAK FIELD - check magnet");
+    if (last.status & 0x04) Serial.print(", UNDERVOLTAGE");
+    if (last.status & 0x01) Serial.print(", OVERSPEED");
+    Serial.println(")");
+  }
+}
+
 void setupEncoder() {
   // Re-assert the hardware SPI peripheral on the shared bus. The TMC driver uses
   // the TMCStepper software-SPI path and reconfigures these pins as GPIO during
@@ -572,6 +611,7 @@ void setupEncoder() {
   pinMode(ENC_CS_PIN, OUTPUT);
   digitalWrite(ENC_CS_PIN, HIGH);  // deselect
   delay(10);
+  testEncoder();                   // print an OK/FAILED verdict like the TMC5160 test
   encZeroRaw = readEncoder().raw;  // anchor the dashboard's angle origin at boot
   encResetFlag = true;
 }
