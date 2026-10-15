@@ -6,15 +6,6 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include <math.h>
-#include "soc/rtc_cntl_reg.h"
-#include "soc/soc.h"
-
-// Brownout stopgap. The ESP32 resets ("Brownout detector was triggered") when its
-// 3.3V rail sags -- usually a weak USB cable/port or the motor pulling current
-// from the same supply. Set to 1 to disable the brownout RESET so you can keep
-// working; it does NOT fix the voltage dip (SPI/WiFi can still glitch), so sort
-// the power out (solid 5V supply + separate motor supply) and set this back to 0.
-#define DISABLE_BROWNOUT 1
 
 // Wi-Fi credentials. Change back to "CHANGE_ME" before committing to GitHub.
 #ifndef WIFI_SSID
@@ -640,13 +631,7 @@ void connectWifi() {
 }
 
 void setup() {
-#if DISABLE_BROWNOUT
-  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);  // stopgap only; fix the power supply
-#endif
   Serial.begin(115200);
-#if DISABLE_BROWNOUT
-  Serial.println("WARNING: brownout detector disabled (stopgap). Check the 5V supply.");
-#endif
   pinMode(STEP_PIN, OUTPUT);
   pinMode(DIR_PIN, OUTPUT);
   pinMode(ENABLE_PIN, OUTPUT);
