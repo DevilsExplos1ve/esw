@@ -85,6 +85,15 @@ struct EncStats {
   uint32_t underVoltage;
 };
 
+// One decoded MT6835 reading. Declared here (before any function) so the Arduino
+// IDE's auto-generated prototypes for functions that use it compile.
+struct EncRead {
+  uint32_t raw;
+  uint8_t status;
+  bool crcOk;
+  bool noSignal;
+};
+
 EncSample encRing[STREAM_CAP];
 uint32_t encSeqNext = 0;       // monotonic sequence counter; also the stream cursor
 uint32_t encLastSampleUs = 0;
@@ -161,14 +170,8 @@ void setupDriver() {
 
 // ---------------- MT6835 encoder reads ----------------
 // SPI transaction and CRC routines adapted from the standalone MT6835 test
-// (SimpleFOC Arduino-FOC-drivers, MIT license).
-struct EncRead {
-  uint32_t raw;
-  uint8_t status;
-  bool crcOk;
-  bool noSignal;
-};
-
+// (SimpleFOC Arduino-FOC-drivers, MIT license). The EncRead struct is declared
+// near the top of the file with the other encoder structs.
 uint8_t crc8Update(uint8_t crc, uint8_t value) {
   crc ^= value;
   for (uint8_t bit = 0; bit < 8; ++bit) {
