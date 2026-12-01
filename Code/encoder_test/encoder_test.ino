@@ -20,6 +20,8 @@ struct EncRead {
   uint8_t status;  // bit0 overspeed, bit1 weak field, bit2 undervoltage
   bool crcOk;
   bool noSignal;
+  uint8_t bytes[6];    // raw transaction bytes for debugging
+  uint8_t crcCalc;     // CRC we computed over the angle/status bytes
 };
 
 // CRC-8 (poly 0x07), adapted from the SimpleFOC MT6835 driver (MIT license).
@@ -58,7 +60,9 @@ EncRead readEncoder() {
           (static_cast<uint32_t>(frame[3]) << 5) |
           (static_cast<uint32_t>(frame[4]) >> 3);
   r.status = frame[4] & 0x07;
-  r.crcOk = frame[5] == calculateAngleCrc(r.raw, r.status);
+  r.crcCalc = calculateAngleCrc(r.raw, r.status);
+  r.crcOk = frame[5] == r.crcCalc;
+  memcpy(r.bytes, frame, sizeof(frame));
 
   // All bytes 0x00 or all 0xFF => encoder never drove the bus (wiring/power).
   const uint8_t orAll = frame[2] | frame[3] | frame[4] | frame[5];
@@ -85,7 +89,16 @@ void loop() {
   if (r.noSignal) {
     Serial.println("NO DATA - check CSN/GPIO22, MISO/GPIO19, 3V3 and GND");
   } else if (!r.crcOk) {
-    Serial.println("CRC BAD - check SCK/MOSI wiring and SPI mode 3");
+    Serial.print("CRC BAD - check SCK/MOSI wiring and SPI mode 3  bytes=");
+    for (uint8_t i = 0; i < 6; ++i) {
+      if (r.bytes[i] < 0x10) Serial.print('0');
+      Serial.print(r.bytes[i], HEX);
+      Serial.print(' ');
+    }
+    Serial.print(" rxCrc=0x");
+    Serial.print(r.bytes[5], HEX);
+    Serial.print(" calcCrc=0x");
+    Serial.println(r.crcCalc, HEX);
   } else {
     Serial.print("angle=");
     Serial.print(360.0 * r.raw / ENC_COUNTS_PER_REV, 3);

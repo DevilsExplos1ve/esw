@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ESP32 PID Lab Stepper Console</title>
+  <style>
+    :root{--bg:#e8edf2;--panel:#fff;--soft:#f4f7fa;--line:#cbd5e1;--grid:#e2e8f0;--ink:#172033;--muted:#64748b;--blue:#0785c6;--amber:#d97706;--green:#059669;--red:#dc2626;--violet:#4a3aa7;--mono:"Cascadia Code","SFMono-Regular",Consolas,monospace}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled,input:disabled,select:disabled{cursor:not-allowed;opacity:.48}
+    header{height:54px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 1px 3px #0f172a12}
+    .brand,.status-group,.status{display:flex;align-items:center}.brand{gap:11px}.brand svg{color:var(--blue)}h1{font-size:15px;letter-spacing:.13em;margin:0}.tag{padding:2px 6px;border:1px solid #bae6fd;background:#e0f2fe;color:var(--blue);border-radius:2px;font:700 10px var(--mono)}.status-group{gap:16px}.status{gap:8px;padding:5px 10px;border:1px solid var(--line);border-radius:4px;font:700 12px var(--mono);letter-spacing:.05em}.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.status.ready{color:var(--green);border-color:#6ee7b7;background:#ecfdf5}.status.ready .dot{background:var(--green)}.status.moving{color:var(--amber);border-color:#fcd34d;background:#fffbeb}.status.moving .dot{background:var(--amber);animation:pulse .7s alternate infinite}.status.fault,.status.disconnected{color:var(--red);border-color:#fca5a5;background:#fef2f2}.status.fault .dot,.status.disconnected .dot{background:var(--red)}.status.capturing{color:var(--violet);border-color:#c4b5fd;background:#f5f3ff}.status.capturing .dot{background:var(--violet);animation:pulse .7s alternate infinite}.sync{color:var(--muted);font:11px var(--mono)}
+    .tabs{display:flex;gap:2px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line)}.tab{padding:11px 16px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}.tab:hover{background:var(--soft)}.tab[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--blue)}
+    main{max-width:1440px;margin:auto;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px}main[hidden]{display:none}.column{display:flex;flex-direction:column;gap:20px}.span2{grid-column:1/-1}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-top:3px solid #39a8e8;border-radius:5px;box-shadow:0 3px 10px #0f172a0d;overflow:hidden}.panel-head{min-height:43px;padding:8px 18px;background:var(--soft);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.panel-title{display:flex;align-items:center;gap:9px;font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}.panel-title:before{content:"";width:4px;height:13px;background:var(--blue);box-shadow:9px 0 var(--blue)}.panel-body{padding:18px}
+    .motor-area{text-align:center;padding:20px}.motor-wrap{width:min(100%,390px);margin:auto}.motor{display:block;width:100%;filter:drop-shadow(0 6px 10px #0f172a12)}#rotor,#target-marker,#enc-needle{transform-origin:200px 200px;transition:transform .24s linear}.coil{fill:#dce5ef;stroke:#94a3b8;transition:fill .15s}.moving .coil:nth-of-type(odd){animation:coil-a .4s steps(1) infinite}.moving .coil:nth-of-type(even){animation:coil-b .4s steps(1) infinite}.angle{margin-top:4px;color:var(--blue);font:700 34px var(--mono);font-variant-numeric:tabular-nums}.caption{color:var(--muted);font:700 10px var(--mono);letter-spacing:.13em}.direction{display:inline-block;margin-top:9px;padding:3px 9px;background:var(--soft);border:1px solid var(--line);border-radius:3px;color:var(--muted);font:700 10px var(--mono)}
+    .enc-line{margin-top:10px;color:var(--green);font:700 20px var(--mono);font-variant-numeric:tabular-nums}.legend{margin-top:8px;color:var(--muted);font:700 10px var(--mono);letter-spacing:.08em}.legend .b{color:var(--blue)}.legend .g{color:var(--green)}.legend .a{color:var(--amber)}
+    .telemetry{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tiles+.tiles,.tiles+.chart-block,.chart-block+.tiles,.note+.tiles,.tiles+.note{margin-top:14px}.metric{min-width:0;padding:12px;background:#f8fafc;border:1px solid var(--line);border-radius:4px}.label{display:block;margin-bottom:9px;color:var(--muted);font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase}.value{display:block;overflow:hidden;text-overflow:ellipsis;font:700 21px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}.sub{display:block;margin-top:4px;color:var(--muted);font:11px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.unit{font-size:11px;color:var(--muted)}.blue{color:var(--blue)}.amber{color:var(--amber)}.green{color:var(--green)}.red{color:var(--red)}.violet{color:var(--violet)}
+    .control{margin-bottom:19px}.input-row{display:flex;gap:10px}input{min-width:0;flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:4px;background:#f8fafc;color:var(--ink);font-family:var(--mono);outline:none}input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #0284c726}button{padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:700 11px var(--mono);letter-spacing:.04em;text-transform:uppercase}button:hover:not(:disabled){background:#f1f5f9}button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.primary{background:#88bfdb;color:#fff;border-color:#88bfdb}.primary:hover:not(:disabled){background:var(--blue)}.grid-6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.warning{color:var(--amber);background:#fffbeb;border-color:#fde68a}.stop{width:100%;margin-top:16px;padding:14px;background:#dc8d90;color:#fff;border-color:#dc8d90;font-size:14px}.stop:hover:not(:disabled){background:var(--red)}.divider{border-top:1px solid #e2e8f0;padding-top:16px}
+    .error{display:none;margin-bottom:14px;padding:9px 12px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:3px;font:11px var(--mono)}.error.show{display:block}.log{height:170px;overflow:auto;padding:11px 15px;background:#f8fafc;border:1px solid var(--line);border-radius:4px;font:11px/1.7 var(--mono)}.entry{display:grid;grid-template-columns:70px 1fr;gap:8px}.entry time{color:var(--muted)}.entry.error-log{color:var(--red)}.entry.success{color:var(--green)}
+    .ctrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ctrls label{color:var(--muted);font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase}select{padding:5px 8px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);font:700 11px var(--mono);outline:none}.small{padding:5px 9px;font-size:10px}
+    .chart-block{min-width:0}.chart-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.chart-title h3{margin:0;color:var(--ink);font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase}.keys{display:flex;gap:14px;color:var(--muted);font:700 10px var(--mono)}.key{display:inline-flex;align-items:center;gap:6px}.key i{width:18px;border-top:2px solid}.key i.dash{border-top-style:dashed}
+    .chart{position:relative;height:230px;border:1px solid var(--grid);border-radius:4px;background:#fcfcfb}.chart.tall{height:290px}.chart canvas{display:block;width:100%;height:100%;cursor:crosshair}.tip{position:absolute;display:none;pointer-events:none;z-index:3;padding:7px 9px;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 4px 14px #0f172a24;color:var(--ink);font:11px/1.55 var(--mono);white-space:nowrap}.tip b{display:block;margin-bottom:2px;color:var(--muted);font-weight:700}.tip i{display:inline-block;width:12px;margin-right:6px;vertical-align:middle;border-top:2px solid}
+    .note{margin:10px 0 0;color:var(--muted);font:12px/1.55 system-ui}.note strong{color:var(--ink)}.callout{display:none;margin-bottom:12px;padding:8px 11px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;border-radius:3px;font:11px var(--mono)}.callout.show{display:block}
+    .bits{display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:3px}.bit{padding:5px 0 4px;border:1px solid var(--line);border-radius:3px;text-align:center;font:700 13px var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}.bit small{display:block;margin-bottom:2px;color:var(--muted);font:9px var(--mono)}.bit.hot{color:#fff}.bit.hot small{color:#e0f2fe}.bit-scale{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font:10px var(--mono)}.bit-scale span.bar{width:120px;height:8px;border-radius:2px;background:linear-gradient(90deg,#f8fafc,#0785c6)}
+    .charts-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @keyframes pulse{to{opacity:.45;transform:scale(.8)}}@keyframes coil-a{0%,49%{fill:#f59e0b}50%,100%{fill:#dce5ef}}@keyframes coil-b{0%,49%{fill:#dce5ef}50%,100%{fill:#0785c6}}
+    @media(max-width:1024px){main{grid-template-columns:1fr}.telemetry,.tiles{grid-template-columns:repeat(4,1fr)}.charts-2{grid-template-columns:1fr}}@media(max-width:640px){header{height:auto;padding:12px 15px;align-items:flex-start}.tabs{padding:0 8px}.tag,.sync{display:none}h1{font-size:12px}main{padding:12px;gap:12px}.column{gap:12px}.panel-body{padding:13px}.motor-area{padding:10px}.telemetry,.tiles{grid-template-columns:repeat(2,1fr)}.input-row{flex-direction:column}.grid-6{grid-template-columns:repeat(3,1fr)}.grid-3{grid-template-columns:1fr}.value{font-size:18px}.bit{font-size:10px}.bit small{font-size:7px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
+      <h1>Motion Control Center</h1><span class="tag">ESP32 CLOSED-LOOP PID + MT6835</span>
+    </div>
+    <div class="status-group"><div id="status" class="status"><span class="dot"></span><span id="status-text">CONNECTING</span></div><div class="sync">Updated: <span id="sync">--:--:--</span></div></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="tab" role="tab" id="tab-btn-motion" aria-controls="tab-motion" aria-selected="true" data-tab="motion">Motion Control</button>
+    <button class="tab" role="tab" id="tab-btn-pid" aria-controls="tab-pid" aria-selected="false" data-tab="pid">PID Lab</button>
+    <button class="tab" role="tab" id="tab-btn-encoder" aria-controls="tab-encoder" aria-selected="false" data-tab="encoder">Encoder Lab</button>
+  </nav>
+
+  <!-- ===================== TAB 1: MOTION CONTROL ===================== -->
+  <main id="tab-motion" role="tabpanel" aria-labelledby="tab-btn-motion">
+    <div class="column">
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Physical Motor Dial &amp; Rotor</span><span id="drive-tag" class="tag">DE-ENERGIZED</span></div>
+        <div class="motor-area">
+          <div class="motor-wrap" id="motor-wrap">
+            <svg class="motor" viewBox="0 0 400 400" role="img" aria-label="Live stepper motor position">
+              <rect x="25" y="25" width="350" height="350" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+              <g fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"><circle cx="50" cy="50" r="9"/><circle cx="350" cy="50" r="9"/><circle cx="50" cy="350" r="9"/><circle cx="350" cy="350" r="9"/></g>
+              <circle cx="200" cy="200" r="161" fill="none" stroke="#cbd5e1" stroke-width="2"/><circle cx="200" cy="200" r="144" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+              <g stroke="#334155" stroke-width="2"><path d="M200 39v15M361 200h-15M200 361v-15M39 200h15M314 86l-10 10M314 314l-10-10M86 314l10-10M86 86l10 10"/></g>
+              <g fill="#475569" font-family="monospace" font-size="10" font-weight="700"><text x="200" y="59" text-anchor="middle">0° / 360°</text><text x="337" y="204" text-anchor="end">90°</text><text x="200" y="344" text-anchor="middle">180°</text><text x="63" y="204">270°</text></g>
+              <circle cx="200" cy="200" r="130" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+              <g id="coils">
+                <rect class="coil" x="186" y="78" width="28" height="40" rx="2"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(45 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(90 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(135 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(180 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(225 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(270 200 200)"/><rect class="coil" x="186" y="78" width="28" height="40" rx="2" transform="rotate(315 200 200)"/>
+              </g>
+              <circle cx="200" cy="200" r="74" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+              <g id="target-marker"><path d="M200 27l-8 15h16z" fill="#d97706"/><path d="M200 42v28" stroke="#d97706" stroke-dasharray="3 3" stroke-width="2"/></g>
+              <g id="enc-needle" style="display:none"><path d="M200 200V68" stroke="#059669" stroke-width="3" stroke-linecap="round"/><circle cx="200" cy="66" r="6" fill="#059669" stroke="#fff" stroke-width="2"/></g>
+              <g id="rotor"><circle cx="200" cy="200" r="69" fill="#f8fafc" stroke="#64748b" stroke-width="2"/><g stroke="#cbd5e1" stroke-width="2"><path d="M200 131v138M131 200h138M151 151l98 98M151 249l98-98"/></g><circle cx="200" cy="200" r="44" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><circle cx="200" cy="200" r="22" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><path d="M197 200l3-66 3 66z" fill="#0785c6"/><circle cx="200" cy="200" r="6" fill="#fff" stroke="#0785c6" stroke-width="2"/></g>
+            </svg>
+          </div>
+          <div id="angle" class="angle">0.000°</div><div class="caption">Measured Rotor Position (MT6835)</div>
+          <div id="enc-angle" class="enc-line">Encoder: --</div><div class="caption">Live Encoder Feedback</div>
+          <div class="legend"><span class="b">■ MEASURED</span> &nbsp; <span class="g">● ENCODER</span> &nbsp; <span class="a">▼ TARGET</span></div>
+          <div id="direction" class="direction">■ STOPPED</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Real-Time Telemetry Matrix</span><span class="tag">250MS LOOP</span></div>
+        <div class="panel-body telemetry">
+          <div class="metric"><span class="label">Measured Angle</span><span class="value blue"><span id="actual">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Target Angle</span><span class="value amber"><span id="target">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Commanded (Open-Loop)</span><span class="value"><span id="expected">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Tracking Error</span><span id="error-wrap" class="value"><span id="error">0.000</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Encoder Angle</span><span class="value green"><span id="enc-value">--</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Estimate − Encoder</span><span id="enc-diff-wrap" class="value"><span id="enc-diff">--</span><span class="unit">°</span></span></div>
+          <div class="metric"><span class="label">Magnet Field</span><span id="enc-field" class="value">--</span></div>
+          <div class="metric"><span class="label">Encoder Link</span><span id="enc-link" class="value">--</span></div>
+          <div class="metric"><span class="label">Drive Stage</span><span id="enabled" class="value">--</span></div>
+          <div class="metric"><span class="label">Motion State</span><span id="moving" class="value">--</span></div>
+          <div class="metric"><span class="label">Fault Condition</span><span id="fault" class="value">--</span></div>
+          <div class="metric"><span class="label">Controller Comms</span><span id="connection" class="value red">OFFLINE</span></div>
+        </div>
+      </section>
+    </div>
+    <div class="column">
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Position &amp; Motion Command</span></div>
+        <div class="panel-body">
+          <div id="error-banner" class="error" role="alert"></div>
+          <form id="move-form" class="control"><label class="label" for="target-input">Target Absolute Angle (0.000° - 360.000°)</label><div class="input-row"><input id="target-input" type="number" min="0" max="360" step="0.001" placeholder="0.000"><button class="primary" type="submit">▷ Move to Angle</button></div></form>
+          <div class="control"><span class="label">Quick Presets</span><div class="grid-6" id="presets"><button data-angle="0">0°</button><button data-angle="45">45°</button><button data-angle="90">90°</button><button data-angle="180">180°</button><button data-angle="270">270°</button><button data-angle="360">360°</button></div></div>
+          <div class="control"><span class="label">Relative Step / Jog</span><div class="grid-4" id="jogs"><button data-jog="-10">-10°</button><button data-jog="-1">-1°</button><button data-jog="1">+1°</button><button data-jog="10">+10°</button></div></div>
+          <div class="grid-3"><button id="toggle" type="button">Enable Drive</button><button id="reset" type="button">Zero Calibrate</button><button id="clear-fault" class="warning" type="button">Clear Fault</button></div>
+          <div class="divider"><button id="stop" class="stop" type="button">■ E-Stop / Halt</button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">PID Gains &amp; Loop Telemetry</span><span id="pid-state-tag" class="tag">--</span></div>
+        <div class="panel-body">
+          <form id="pid-form" class="control">
+            <span class="label">Controller Gains (0 – 1000)</span>
+            <div class="grid-3">
+              <div><label class="label" for="kp-input" style="margin-bottom:4px">Kp</label><input id="kp-input" type="number" min="0" max="1000" step="0.1" placeholder="40" style="width:100%"></div>
+              <div><label class="label" for="ki-input" style="margin-bottom:4px">Ki</label><input id="ki-input" type="number" min="0" max="1000" step="0.1" placeholder="2" style="width:100%"></div>
+              <div><label class="label" for="kd-input" style="margin-bottom:4px">Kd</label><input id="kd-input" type="number" min="0" max="1000" step="0.1" placeholder="0.5" style="width:100%"></div>
+            </div>
+            <div class="input-row" style="margin-top:12px"><button class="primary" type="submit">Apply Gains</button><button id="reset-integral" type="button">Reset Integral</button></div>
+          </form>
+          <div class="tiles">
+            <div class="metric"><span class="label">P Term</span><span class="value blue" id="p-p">--</span><span class="sub">kp · error</span></div>
+            <div class="metric"><span class="label">I Term</span><span class="value amber" id="p-i">--</span><span class="sub">ki · ∫error</span></div>
+            <div class="metric"><span class="label">D Term</span><span class="value violet" id="p-d">--</span><span class="sub">kd · −rate</span></div>
+            <div class="metric"><span class="label">Raw Output</span><span class="value" id="p-out">--</span><span class="sub">steps/s (pre-limit)</span></div>
+            <div class="metric"><span class="label">Command Speed</span><span class="value" id="p-speed">--</span><span class="sub">steps/s (ramped)</span></div>
+            <div class="metric"><span class="label">Loop State</span><span class="value" id="p-state">--</span><span class="sub" id="p-state-sub">--</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Controller Events &amp; Audit Log</span><button id="clear-log" class="tag" type="button">CLEAR</button></div>
+        <div class="panel-body"><div id="log" class="log" role="log" aria-live="polite"></div></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================== TAB 2: PID LAB ===================== -->
+  <main id="tab-pid" role="tabpanel" aria-labelledby="tab-btn-pid" hidden>
+    <section class="panel span2">
+      <div class="panel-head">
+        <span class="panel-title">Live PID State</span>
+        <div class="ctrls">
+          <span class="tag" id="pid-rate">4 HZ · /api/status</span>
+          <label for="pid-window">Window</label>
+          <select id="pid-window"><option value="10">10 s</option><option value="30" selected>30 s</option><option value="60">60 s</option><option value="120">120 s</option></select>
+          <button id="pid-pause" class="small" type="button">Pause Charts</button>
+          <button id="pid-clear" class="small" type="button">Clear</button>
+          <button id="pid-export" class="small" type="button">Export CSV</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="tiles">
+          <div class="metric"><span class="label">Kp</span><span class="value blue" id="pl-kp">--</span><span class="sub">proportional gain</span></div>
+          <div class="metric"><span class="label">Ki</span><span class="value amber" id="pl-ki">--</span><span class="sub">integral gain</span></div>
+          <div class="metric"><span class="label">Kd</span><span class="value violet" id="pl-kd">--</span><span class="sub">derivative gain</span></div>
+          <div class="metric"><span class="label">Loop State</span><span class="value" id="pl-state">--</span><span class="sub" id="pl-state-sub">--</span></div>
+          <div class="metric"><span class="label">P Term</span><span class="value blue" id="pl-p">--</span><span class="sub">kp · error</span></div>
+          <div class="metric"><span class="label">I Term</span><span class="value amber" id="pl-i">--</span><span class="sub">ki · ∫error</span></div>
+          <div class="metric"><span class="label">D Term</span><span class="value violet" id="pl-d">--</span><span class="sub">kd · −rate</span></div>
+          <div class="metric"><span class="label">Tracking Error</span><span class="value" id="pl-err">--</span><span class="sub">target − measured</span></div>
+          <div class="metric"><span class="label">Raw Output</span><span class="value" id="pl-out">--</span><span class="sub">steps/s (pre-limit)</span></div>
+          <div class="metric"><span class="label">Command Speed</span><span class="value" id="pl-speed">--</span><span class="sub">steps/s (ramped)</span></div>
+          <div class="metric"><span class="label">Target</span><span class="value amber" id="pl-target">--</span><span class="sub">commanded angle</span></div>
+          <div class="metric"><span class="label">Measured</span><span class="value green" id="pl-actual">--</span><span class="sub">encoder angle</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel span2">
+      <div class="panel-head"><span class="panel-title">Tracking Error Over Time</span></div>
+      <div class="panel-body">
+        <div class="chart-block">
+          <div class="chart-title"><h3>Error = target − measured (°)</h3></div>
+          <div class="chart tall"><canvas id="c-pid-error"></canvas></div>
+        </div>
+        <p class="note">This is what the loop is trying to drive to zero. It should settle quickly after a move with little <strong>overshoot</strong> (crossing past zero) and no steady offset left behind. Slow creep to zero = Ki too low; ringing = Kp too high or Kd too low.</p>
+      </div>
+    </section>
+
+    <section class="panel span2">
+      <div class="panel-head"><span class="panel-title">Target vs Measured Position</span></div>
+      <div class="panel-body">
+        <div class="chart-block">
+          <div class="chart-title"><h3>Where it's told to go vs where it is (°)</h3><div class="keys"><span class="key"><i style="border-color:var(--green)"></i>Measured</span><span class="key"><i class="dash" style="border-color:var(--amber)"></i>Target</span></div></div>
+          <div class="chart tall"><canvas id="c-pid-pos"></canvas></div>
+        </div>
+        <p class="note">The green line is the real shaft angle from the encoder; the dashed amber line is the setpoint. The gap between them is the error chart above. A clean step response rises, maybe overshoots a hair, and sticks.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">PID Term Contributions</span></div>
+      <div class="panel-body">
+        <div class="chart-block">
+          <div class="chart-title"><h3>P / I / D split (steps/s)</h3><div class="keys"><span class="key"><i style="border-color:var(--blue)"></i>P</span><span class="key"><i style="border-color:var(--amber)"></i>I</span><span class="key"><i style="border-color:var(--violet)"></i>D</span></div></div>
+          <div class="chart"><canvas id="c-pid-terms"></canvas></div>
+        </div>
+        <p class="note">How much each term is contributing to the command. P reacts to the current error, I winds up to kill steady offset, D fights fast changes. If I grows huge and the shaft overshoots, that's integral windup.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">Corrections Sent</span></div>
+      <div class="panel-body">
+        <div class="chart-block">
+          <div class="chart-title"><h3>Controller output vs ramped speed (steps/s)</h3><div class="keys"><span class="key"><i style="border-color:var(--ink)"></i>Raw output</span><span class="key"><i class="dash" style="border-color:var(--blue)"></i>Command speed</span></div></div>
+          <div class="chart"><canvas id="c-pid-output"></canvas></div>
+        </div>
+        <p class="note">Raw output is P+I+D straight from the math; command speed is that after the acceleration ramp and speed clamp. When they diverge, the move is being <strong>rate-limited</strong> (hitting max accel/speed) rather than purely PID-shaped.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== TAB 3: ENCODER LAB ===================== -->
+  <main id="tab-encoder" role="tabpanel" aria-labelledby="tab-btn-encoder" hidden>
+    <section class="panel span2">
+      <div class="panel-head">
+        <span class="panel-title">Live Encoder Readout</span>
+        <div class="ctrls"><span class="tag">200 HZ STREAM</span><button id="lab-pause" class="small" type="button">Pause Charts</button><button id="lab-export" class="small" type="button">Export Live CSV</button></div>
+      </div>
+      <div class="panel-body">
+        <div id="lab-error" class="error" role="alert"></div>
+        <div class="tiles">
+          <div class="metric"><span class="label">Shaft Angle (Zeroed)</span><span class="value green"><span id="l-rel">--</span><span class="unit">°</span></span><span class="sub">from Zero Calibrate</span></div>
+          <div class="metric"><span class="label">Sensor Angle (Absolute)</span><span class="value"><span id="l-abs">--</span><span class="unit">°</span></span><span class="sub">raw ÷ 2²¹ × 360</span></div>
+          <div class="metric"><span class="label">Raw Count</span><span class="value"><span id="l-raw">--</span></span><span class="sub">of 2,097,152 per turn</span></div>
+          <div class="metric"><span class="label">Estimate − Encoder</span><span id="l-diff-wrap" class="value"><span id="l-diff">--</span><span class="unit">°</span></span><span class="sub" id="l-diff-steps">-- steps</span></div>
+          <div class="metric"><span class="label">Velocity</span><span class="value blue"><span id="l-vel">--</span><span class="unit">°/s</span></span><span class="sub" id="l-rpm">-- RPM</span></div>
+          <div class="metric"><span class="label">Sample Rate</span><span class="value"><span id="l-rate">--</span><span class="unit">Hz</span></span><span class="sub" id="l-jitter">jitter --</span></div>
+          <div class="metric"><span class="label">Resolution</span><span class="value">21<span class="unit"> bit</span></span><span class="sub">0.618″ (0.000172°) per count</span></div>
+          <div class="metric"><span class="label">Encoder Link</span><span id="l-link" class="value">--</span><span class="sub" id="l-link-sub">waiting for data</span></div>
+        </div>
+        <div class="chart-block" style="margin-top:14px">
+          <div class="chart-title"><h3>Raw Bits — which bits are flickering?</h3></div>
+          <div class="bits" id="bits" aria-label="Live 21-bit encoder value"></div>
+          <div class="bit-scale">bit 20 = biggest (180°) … bit 0 = smallest (0.000172°) · shade = how often it flips <span class="bar"></span> never → every sample</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel span2">
+      <div class="panel-head">
+        <span class="panel-title">Position Over Time</span>
+        <div class="ctrls"><label for="lab-window">Window</label><select id="lab-window"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="30">30 s</option></select></div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-block">
+          <div class="chart-title"><h3>Encoder vs step-count estimate</h3><div class="keys"><span class="key"><i style="border-color:var(--green)"></i>Encoder (measured)</span><span class="key"><i class="dash" style="border-color:var(--blue)"></i>Estimate (steps sent)</span></div></div>
+          <div class="chart tall"><canvas id="c-pos"></canvas></div>
+        </div>
+        <p class="note">Angles here keep counting past 360° so a full turn shows as a smooth ramp instead of jumping back to 0. If the two lines split apart, the motor <strong>missed steps</strong>.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">Tracking Error</span></div>
+      <div class="panel-body">
+        <div class="chart-block">
+          <div class="chart-title"><h3>Estimate − encoder (°)</h3></div>
+          <div class="chart"><canvas id="c-diff"></canvas></div>
+        </div>
+        <p class="note">Positive = the code <strong>thinks</strong> the shaft is further along than it really is. A stepper naturally lags a little while moving; a value that keeps growing means lost steps.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">Velocity</span></div>
+      <div class="panel-body">
+        <div class="chart-block">
+          <div class="chart-title"><h3>Shaft speed from the encoder (°/s)</h3></div>
+          <div class="chart"><canvas id="c-vel"></canvas></div>
+        </div>
+        <p class="note">Worked out from how much the encoder angle changed over ~25 ms. Ripple while moving at constant speed is normal for a stepper (each step is a small jerk).</p>
+      </div>
+    </section>
+
+    <section class="panel span2">
+      <div class="panel-head">
+        <span class="panel-title">Live Noise</span>
+        <div class="ctrls"><label for="lab-noise-window">Look at last</label><select id="lab-noise-window"><option value="0.5">0.5 s</option><option value="1" selected>1 s</option><option value="2">2 s</option><option value="5">5 s</option></select></div>
+      </div>
+      <div class="panel-body">
+        <div id="noise-moving" class="callout">Shaft is moving — these numbers mix motion with noise. Disable the drive or hold the shaft still for true sensor noise.</div>
+        <div class="tiles">
+          <div class="metric"><span class="label">Noise (RMS)</span><span class="value green"><span id="n-sd">--</span><span class="unit"> counts</span></span><span class="sub" id="n-sd-arc">-- arcsec</span></div>
+          <div class="metric"><span class="label">Noise (Peak-to-Peak)</span><span class="value"><span id="n-pp">--</span><span class="unit"> counts</span></span><span class="sub" id="n-pp-deg">-- °</span></div>
+          <div class="metric"><span class="label">Effective Resolution</span><span class="value"><span id="n-eff">--</span><span class="unit"> bits</span></span><span class="sub">log₂(2²¹ ÷ RMS)</span></div>
+          <div class="metric"><span class="label">Noise-Free Resolution</span><span class="value"><span id="n-nf">--</span><span class="unit"> bits</span></span><span class="sub">log₂(2²¹ ÷ 6.6·RMS)</span></div>
+        </div>
+        <div class="charts-2" style="margin-top:14px">
+          <div class="chart-block">
+            <div class="chart-title"><h3>Wobble around the trend (counts)</h3></div>
+            <div class="chart"><canvas id="c-noise"></canvas></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-title"><h3>How often each wobble size happens</h3></div>
+            <div class="chart"><canvas id="c-hist"></canvas></div>
+          </div>
+        </div>
+        <p class="note"><strong>How it's measured:</strong> a straight line is fitted through the recent readings and removed, so slow drift or steady motion doesn't count as noise. What's left is the jitter. <strong>Effective resolution</strong> is how many of the 21 bits you can actually trust on average; <strong>noise-free</strong> is the stricter version where the reading almost never flickers. A weak or off-center magnet makes both worse.</p>
+      </div>
+    </section>
+
+    <section class="panel span2">
+      <div class="panel-head">
+        <span class="panel-title">Signal Health</span>
+        <div class="ctrls"><span class="tag" id="h-uptime">UPTIME --</span><button id="lab-reset-stats" class="small" type="button">Reset Counters</button></div>
+      </div>
+      <div class="panel-body">
+        <div class="tiles">
+          <div class="metric"><span class="label">Total Reads</span><span class="value" id="h-reads">--</span><span class="sub" id="h-spi">SPI --</span></div>
+          <div class="metric"><span class="label">CRC Errors</span><span class="value" id="h-crc">--</span><span class="sub" id="h-crc-pct">--</span></div>
+          <div class="metric"><span class="label">Weak Magnet</span><span class="value" id="h-weak">--</span><span class="sub" id="h-weak-pct">--</span></div>
+          <div class="metric"><span class="label">No Signal</span><span class="value" id="h-nosig">--</span><span class="sub" id="h-nosig-pct">--</span></div>
+          <div class="metric"><span class="label">Over-Speed</span><span class="value" id="h-over">--</span><span class="sub" id="h-over-pct">--</span></div>
+          <div class="metric"><span class="label">Low Voltage</span><span class="value" id="h-uv">--</span><span class="sub" id="h-uv-pct">--</span></div>
+          <div class="metric"><span class="label">Dropped Batches</span><span class="value" id="h-drop">0</span><span class="sub">page fell behind the ESP32</span></div>
+          <div class="metric"><span class="label">Magnet Verdict</span><span class="value" id="h-verdict">--</span><span class="sub" id="h-verdict-sub">--</span></div>
+        </div>
+        <p class="note"><strong>CRC errors</strong> = a reading got garbled on the wires (long or loose jumper wires, noise from the motor). <strong>Weak magnet</strong> = the sensor says the field is too weak: move the magnet closer (≈1–2 mm) and center it. <strong>Over-speed</strong> = shaft spun faster than the sensor can track. <strong>Low voltage</strong> = the sensor's supply is sagging.</p>
+      </div>
+    </section>
+
+    <section class="panel span2">
+      <div class="panel-head">
+        <span class="panel-title">High-Speed Capture &amp; Spectrum</span>
+        <div class="ctrls">
+          <label for="cap-count">Samples</label><select id="cap-count"><option>256</option><option>512</option><option selected>1024</option><option>2048</option></select>
+          <label for="cap-interval">Every</label><select id="cap-interval"><option value="100">100 µs (10 kHz)</option><option value="200">200 µs (5 kHz)</option><option value="500" selected>500 µs (2 kHz)</option><option value="1000">1 ms (1 kHz)</option><option value="2000">2 ms (500 Hz)</option></select>
+          <button id="cap-run" class="small primary" type="button">▷ Capture</button><button id="cap-export" class="small" type="button" disabled>Export CSV</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="cap-error" class="error" role="alert"></div>
+        <p class="note" id="cap-hint" style="margin:0 0 14px">Reads the encoder much faster than the live stream (up to 10,000 times a second) for a short burst, then analyses it. Best done with the shaft <strong>still</strong>. The page pauses its other updates while the ESP32 is busy capturing.</p>
+        <div class="tiles">
+          <div class="metric"><span class="label">Actual Rate</span><span class="value"><span id="c-fs">--</span><span class="unit"> Hz</span></span><span class="sub" id="c-dur">-- samples · -- ms</span></div>
+          <div class="metric"><span class="label">Timing Jitter</span><span class="value"><span id="c-jit">--</span><span class="unit"> µs</span></span><span class="sub" id="c-jit-range">min -- / max -- µs</span></div>
+          <div class="metric"><span class="label">Noise (RMS)</span><span class="value green"><span id="c-sd">--</span><span class="unit"> counts</span></span><span class="sub" id="c-sd-arc">-- arcsec</span></div>
+          <div class="metric"><span class="label">Peak-to-Peak</span><span class="value"><span id="c-pp">--</span><span class="unit"> counts</span></span><span class="sub" id="c-pp-deg">-- °</span></div>
+          <div class="metric"><span class="label">Effective / Noise-Free</span><span class="value"><span id="c-bits">--</span><span class="unit"> bits</span></span><span class="sub">of 21 bits</span></div>
+          <div class="metric"><span class="label">Strongest Frequency</span><span class="value violet"><span id="c-peak">--</span><span class="unit"> Hz</span></span><span class="sub" id="c-peak-amp">-- counts</span></div>
+          <div class="metric"><span class="label">Best Averaging Time</span><span class="value"><span id="c-tau">--</span></span><span class="sub" id="c-tau-sub">-- counts at best</span></div>
+          <div class="metric"><span class="label">Bad Reads In Capture</span><span class="value" id="c-bad">--</span><span class="sub" id="c-moved">motor moved -- steps</span></div>
+        </div>
+        <div class="charts-2" style="margin-top:14px">
+          <div class="chart-block">
+            <div class="chart-title"><h3>Captured wobble (counts) vs time (ms)</h3></div>
+            <div class="chart"><canvas id="c-cap"></canvas></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-title"><h3>Wobble size histogram</h3></div>
+            <div class="chart"><canvas id="c-cap-hist"></canvas></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-title"><h3>Noise spectrum — which frequencies</h3></div>
+            <div class="chart"><canvas id="c-fft"></canvas></div>
+          </div>
+          <div class="chart-block">
+            <div class="chart-title"><h3>Allan deviation — does averaging help?</h3></div>
+            <div class="chart"><canvas id="c-adev"></canvas></div>
+          </div>
+        </div>
+        <p class="note"><strong>Spectrum:</strong> random noise is flat; a sharp spike means something is shaking the reading at that frequency (motor driver chopping, a 50 Hz mains hum, vibration). <strong>Allan deviation:</strong> shows how noisy the reading is if you average it over a longer time. Going down = averaging helps; the lowest point is the best averaging time; going back up means slow drift (heat, magnet creep) starts to dominate.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (()=>{
+      "use strict";
+      const $=id=>document.getElementById(id);
+      const ui={status:$("status"),statusText:$("status-text"),sync:$("sync"),driveTag:$("drive-tag"),motor:$("motor-wrap"),rotor:$("rotor"),marker:$("target-marker"),angle:$("angle"),direction:$("direction"),actual:$("actual"),target:$("target"),expected:$("expected"),error:$("error"),errorWrap:$("error-wrap"),enabled:$("enabled"),moving:$("moving"),fault:$("fault"),connection:$("connection"),banner:$("error-banner"),form:$("move-form"),input:$("target-input"),toggle:$("toggle"),reset:$("reset"),clearFault:$("clear-fault"),stop:$("stop"),presets:$("presets"),jogs:$("jogs"),log:$("log"),encNeedle:$("enc-needle"),encAngle:$("enc-angle"),encValue:$("enc-value"),encDiff:$("enc-diff"),encDiffWrap:$("enc-diff-wrap"),encField:$("enc-field"),encLink:$("enc-link")};
+      const state={connected:false,data:null,lastAngle:null,visualAngle:0,polling:false,busy:false,lastStatus:"",encLast:null,encVisual:0,lastEncLink:"",tab:"motion"};
+      const fmt=n=>Number(n).toFixed(3);
+      const normalize=n=>((n%360)+360)%360;
+      // Keeps a dial needle turning the short way when the angle wraps past 0/360.
+      const unwrap=(last,visual,next)=>{if(last===null)return next;let delta=next-last;if(delta>180)delta-=360;if(delta<-180)delta+=360;return visual+delta;};
+      function log(message,type=""){
+        const row=document.createElement("div"),time=document.createElement("time"),text=document.createElement("span");
+        row.className=`entry ${type}`;time.textContent=new Date().toLocaleTimeString([], {hour12:false});text.textContent=message;row.append(time,text);ui.log.prepend(row);while(ui.log.children.length>10)ui.log.lastChild.remove();
+      }
+      function setStatus(name){
+        const key=name.toLowerCase();ui.status.className=`status ${key}`;ui.statusText.textContent=name.toUpperCase();
+        if(state.lastStatus!==name){if(state.lastStatus&&name!=="Capturing")log(`Controller state: ${name}`,name==="Disconnected"?"error-log":"");state.lastStatus=name;}
+      }
+      function showError(message){ui.banner.textContent=message;ui.banner.classList.add("show");}
+      function clearError(){ui.banner.classList.remove("show");}
+      function controls(){
+        const d=state.data,offline=!state.connected,busy=state.busy||lab.capturing,locked=offline||busy||!d?.enabled||d?.fault;
+        ui.input.disabled=locked;ui.form.querySelector("button").disabled=locked;ui.presets.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.jogs.querySelectorAll("button").forEach(b=>b.disabled=locked);ui.stop.disabled=offline||busy||!d?.moving;ui.toggle.disabled=offline||busy;ui.reset.disabled=offline||busy||d?.moving;ui.clearFault.disabled=offline||busy||!d?.fault;ui.toggle.textContent=d?.enabled?"Disable Drive":"Enable Drive";
+        $("cap-run").disabled=offline||lab.capturing;$("lab-reset-stats").disabled=offline||lab.capturing;
+        const pidLock=offline||busy;["kp-input","ki-input","kd-input","reset-integral"].forEach(id=>{const el=$(id);if(el)el.disabled=pidLock;});const pidBtn=$("pid-form").querySelector("button[type=submit]");if(pidBtn)pidBtn.disabled=pidLock;
+      }
+      function renderPid(d){
+        const set=(id,v,digits=2)=>{$(id).textContent=Number.isFinite(Number(v))?Number(v).toFixed(digits):"--";};
+        // Only overwrite the gain inputs when the operator isn't editing them.
+        [["kp-input",d.kp],["ki-input",d.ki],["kd-input",d.kd]].forEach(([id,v])=>{const el=$(id);if(el&&document.activeElement!==el&&v!=null)el.value=Number(v);});
+        set("p-p",d.p);set("p-i",d.i);set("p-d",d.d);set("p-out",d.output,1);set("p-speed",d.speed,1);
+        const st=d.state||(d.fault?"fault":!d.enabled?"disabled":"");
+        const label=st?st.toUpperCase():"--";
+        $("p-state").textContent=label;
+        $("p-state").className=`value ${st==="settled"?"green":st==="fault"?"red":st==="moving"?"amber":""}`;
+        $("pid-state-tag").textContent=label;
+        $("p-state-sub").textContent=d.fault?(d.faultReason||"fault"):d.settled?"holding target":!d.enabled?"drive off":`tol ±${d.positionTolerance??"--"}°`;
+      }
+      function renderEncoder(e){
+        const ok=!!(e&&e.connected&&Number.isFinite(Number(e.angle)));
+        let link="NO SIGNAL",linkClass="red";
+        if(!e){link="N/A";linkClass="";}
+        else if(ok){
+          if(!e.crcOk){link="CRC ERR";linkClass="amber";}
+          else if(e.underVoltage){link="LOW VOLT";linkClass="amber";}
+          else if(e.overspeed){link="OVERSPEED";linkClass="amber";}
+          else{link="OK";linkClass="green";}
+        }
+        ui.encLink.textContent=link;ui.encLink.className=`value ${linkClass}`;
+        if(state.lastEncLink!==link){log(`Encoder: ${link}`,linkClass==="green"?"success":linkClass?"error-log":"");state.lastEncLink=link;}
+        if(!ok){
+          ui.encNeedle.style.display="none";ui.encValue.textContent="--";ui.encAngle.textContent="Encoder: --";
+          ui.encDiff.textContent="--";ui.encDiffWrap.className="value";ui.encField.textContent="--";ui.encField.className="value";
+          state.encLast=null;return;
+        }
+        const angle=Number(e.angle),diff=Number(e.diff);
+        state.encVisual=unwrap(state.encLast,state.encVisual,angle);state.encLast=angle;
+        ui.encNeedle.style.display="";ui.encNeedle.style.transform=`rotate(${state.encVisual}deg)`;
+        ui.encValue.textContent=fmt(angle);ui.encAngle.textContent=`Encoder: ${fmt(angle)}°`;
+        ui.encDiff.textContent=fmt(diff);ui.encDiffWrap.className=`value ${Math.abs(diff)>1?"red":Math.abs(diff)>.2?"amber":"green"}`;
+        ui.encField.textContent=e.weakField?"WEAK":"OK";ui.encField.className=`value ${e.weakField?"red":"green"}`;
+      }
+      function render(d){
+        const actual=Number(d.actual),target=Number(d.target),error=Number(d.error),expected=Number(d.expected);
+        state.visualAngle=unwrap(state.lastAngle,state.visualAngle,actual);state.lastAngle=actual;
+        ui.rotor.style.transform=`rotate(${state.visualAngle}deg)`;ui.marker.style.transform=`rotate(${target}deg)`;ui.motor.classList.toggle("moving",d.moving);
+        ui.angle.textContent=`${fmt(actual)}°`;ui.actual.textContent=fmt(actual);ui.target.textContent=fmt(target);ui.expected.textContent=fmt(expected);ui.error.textContent=fmt(error);
+        ui.errorWrap.className=`value ${Math.abs(error)>.1?"amber":"green"}`;ui.enabled.textContent=d.enabled?"ENABLED":"DISABLED";ui.enabled.className=`value ${d.enabled?"green":"red"}`;ui.moving.textContent=d.moving?"MOVING":"STOPPED";ui.moving.className=`value ${d.moving?"amber":""}`;ui.fault.textContent=d.fault?"FAULT":"CLEAR";ui.fault.className=`value ${d.fault?"red":"green"}`;ui.connection.textContent="ONLINE";ui.connection.className="value green";ui.driveTag.textContent=d.enabled?"ENERGIZED":"DE-ENERGIZED";
+        const dir=error>0?"↻ CW":error<0?"↺ CCW":"■ STOPPED";ui.direction.textContent=d.moving?dir:"■ STOPPED";
+        renderEncoder(d.encoder);renderPid(d);
+        setStatus(d.fault?"Fault":!d.enabled?"Disabled":d.moving?"Moving":"Ready");controls();
+      }
+      async function request(path,options={},timeoutMs=2000){
+        const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),timeoutMs);
+        try{const response=await fetch(path,{...options,signal:abort.signal,headers:{"Content-Type":"application/json",...(options.headers||{})}});if(!response.ok){let msg=`HTTP ${response.status}`;try{const j=await response.json();if(j.error)msg=j.error;}catch(_){}throw new Error(msg);}return await response.json();}
+        catch(error){if(error.name==="AbortError")throw new Error("timed out");throw error;}
+        finally{clearTimeout(timer);}
+      }
+      async function poll(){
+        if(state.polling||lab.capturing)return;state.polling=true;
+        try{const data=await request("/api/status");const reconnected=!state.connected;state.connected=true;state.data=data;ui.sync.textContent=new Date().toLocaleTimeString([], {hour12:false});clearError();render(data);pidSample(data);if(reconnected)log("Controller connected.","success");
+          if(state.tab==="encoder")await labPoll();}
+        catch(error){if(state.connected)log("Controller connection lost.","error-log");state.connected=false;setStatus("Disconnected");ui.connection.textContent="OFFLINE";ui.connection.className="value red";showError(`Controller unavailable: ${error.message}`);controls();}
+        finally{state.polling=false;}
+      }
+      async function command(path,body,label){
+        if(state.busy||lab.capturing)return;state.busy=true;controls();
+        try{const data=await request(path,{method:"POST",body:body?JSON.stringify(body):undefined});state.data=data;state.connected=true;clearError();render(data);log(label,"success");}
+        catch(error){showError(`${label} failed: ${error.message}`);log(`${label} failed.`,"error-log");}
+        finally{state.busy=false;controls();}
+      }
+      function move(angle){if(!Number.isFinite(angle)||angle<0||angle>360){showError("Enter an angle from 0 to 360 degrees.");return;}ui.input.value=fmt(angle);command("/api/move",{target:angle},`Move command: ${fmt(angle)}°`);}
+      ui.form.addEventListener("submit",event=>{event.preventDefault();move(Number(ui.input.value));});
+      ui.presets.addEventListener("click",event=>{const button=event.target.closest("button[data-angle]");if(button)move(Number(button.dataset.angle));});
+      ui.jogs.addEventListener("click",event=>{const button=event.target.closest("button[data-jog]");if(button&&state.data)move(normalize(Number(state.data.actual)+Number(button.dataset.jog)));});
+      ui.toggle.addEventListener("click",()=>command("/api/toggle-enable",null,"Drive state toggled."));ui.reset.addEventListener("click",()=>command("/api/reset-zero",null,"Zero position reset (estimate + encoder)."));ui.clearFault.addEventListener("click",()=>command("/api/clear-fault",null,"Fault cleared."));ui.stop.addEventListener("click",()=>command("/api/stop",null,"Motor halted."));$("clear-log").addEventListener("click",()=>{ui.log.replaceChildren();log("Event log cleared.");});
+      $("pid-form").addEventListener("submit",event=>{event.preventDefault();const kp=Number($("kp-input").value),ki=Number($("ki-input").value),kd=Number($("kd-input").value);if(![kp,ki,kd].every(v=>Number.isFinite(v)&&v>=0&&v<=1000)){showError("Enter gains from 0 to 1000.");return;}command("/api/pid",{kp,ki,kd},`PID gains: Kp=${kp} Ki=${ki} Kd=${kd}`);});
+      $("reset-integral").addEventListener("click",()=>command("/api/reset-integral",null,"Integral term reset."));
+
+      /* ===================== Tabs ===================== */
+      function showTab(name){
+        state.tab=name;
+        document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));
+        $("tab-motion").hidden=name!=="motion";$("tab-pid").hidden=name!=="pid";$("tab-encoder").hidden=name!=="encoder";
+        if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);
+        if(name==="encoder"){lab.next=null;labRender();}
+        if(name==="pid")pidRender();
+      }
+      document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+
+      /* ===================== Canvas charts ===================== */
+      const CSSV=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const COLORS={blue:CSSV("--blue"),green:CSSV("--green"),violet:CSSV("--violet"),amber:CSSV("--amber"),red:CSSV("--red"),ink:CSSV("--ink"),muted:CSSV("--muted"),grid:CSSV("--grid"),line:CSSV("--line"),mono:CSSV("--mono")};
+      function niceStep(range,target){const raw=range/target,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return(f<1.5?1:f<3?2:f<7?5:10)*p;}
+      function linTicks(min,max,target){const s=niceStep(max-min,target),out=[];for(let v=Math.ceil(min/s)*s;v<=max+s*1e-9;v+=s)out.push(Math.abs(v)<s*1e-9?0:+v.toPrecision(12));return out;}
+      function logTicks(min,max){const out=[];for(let e=Math.floor(Math.log10(min));e<=Math.ceil(Math.log10(max));e++){const v=Math.pow(10,e);if(v>=min*.999&&v<=max*1.001)out.push(v);}return out.length?out:[min,max];}
+      function fmtTick(v){const a=Math.abs(v);if(a===0)return"0";if(a>=1e5||a<1e-3)return v.toExponential(0).replace("e+","e");if(a>=100)return v.toFixed(0);if(a>=10)return+v.toFixed(1)+"";if(a>=1)return+v.toFixed(2)+"";return+v.toPrecision(2)+"";}
+      function nearestIndex(xs,v){let lo=0,hi=xs.length-1;if(hi<0)return-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(xs[mid]<v)lo=mid;else hi=mid;}return[lo,hi];}
+      class Chart{
+        constructor(id,o={}){
+          this.canvas=$(id);this.wrap=this.canvas.parentElement;this.o=o;this.series=[];this.hover=null;
+          this.tip=document.createElement("div");this.tip.className="tip";this.wrap.append(this.tip);
+          this.canvas.setAttribute("role","img");if(o.aria)this.canvas.setAttribute("aria-label",o.aria);
+          this.canvas.addEventListener("pointermove",e=>{const r=this.canvas.getBoundingClientRect();this.hover={x:e.clientX-r.left,y:e.clientY-r.top};this.draw();});
+          this.canvas.addEventListener("pointerleave",()=>{this.hover=null;this.tip.style.display="none";this.draw();});
+          new ResizeObserver(()=>this.draw()).observe(this.wrap);
+        }
+        set(series,extra){this.series=series;if(extra)Object.assign(this.o,extra);this.draw();}
+        draw(){
+          const c=this.canvas,w=this.wrap.clientWidth,h=this.wrap.clientHeight;if(!w||!h)return;
+          const dpr=window.devicePixelRatio||1;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+          const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+          const o=this.o,m={l:60,r:16,t:14,b:o.xLabel?40:26},pw=w-m.l-m.r,ph=h-m.t-m.b;
+          g.font=`10px ${COLORS.mono}`;
+          let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+          for(const s of this.series){for(let i=0;i<s.x.length;i++){const x=s.x[i],y=s.y[i];if(!Number.isFinite(x)||!Number.isFinite(y))continue;if(o.logX&&x<=0)continue;if(o.logY&&y<=0)continue;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+          if(o.xMin!=null)x0=o.xMin;if(o.xMax!=null)x1=o.xMax;
+          if(!Number.isFinite(y0)||!Number.isFinite(x0)){g.fillStyle=COLORS.muted;g.textAlign="center";g.textBaseline="middle";g.fillText(o.empty||"Waiting for data…",w/2,h/2);this.tip.style.display="none";return;}
+          if(o.zeroY&&!o.logY){y0=Math.min(y0,0);y1=Math.max(y1,0);}
+          if(o.minSpan&&!o.logY&&y1-y0<o.minSpan){const mid=(y0+y1)/2;y0=mid-o.minSpan/2;y1=mid+o.minSpan/2;}
+          if(y0===y1){y0-=o.logY?y0/2:1;y1+=o.logY?y1:1;}
+          if(o.logY){y0/=1.4;y1*=1.4;}else{const p=(y1-y0)*.08;if(!(o.zeroY&&y0===0))y0-=p;y1+=p;}
+          if(x0===x1){x0-=o.logX?x0/2:1;x1+=o.logX?x1:1;}
+          const tx=o.logX?Math.log10:v=>v,ty=o.logY?Math.log10:v=>v,tx0=tx(x0),tx1=tx(x1),ty0=ty(y0),ty1=ty(y1);
+          const X=v=>m.l+(tx(v)-tx0)/(tx1-tx0)*pw,Y=v=>m.t+ph-(ty(v)-ty0)/(ty1-ty0)*ph;
+          // grid + y ticks
+          g.lineWidth=1;g.strokeStyle=COLORS.grid;g.fillStyle=COLORS.muted;g.textAlign="right";g.textBaseline="middle";
+          for(const v of(o.logY?logTicks(y0,y1):linTicks(y0,y1,Math.max(3,Math.floor(ph/45))))){const y=Math.round(Y(v))+.5;if(y<m.t-1||y>m.t+ph+1)continue;g.beginPath();g.moveTo(m.l,y);g.lineTo(m.l+pw,y);g.stroke();g.fillText((o.yFmt||fmtTick)(v),m.l-7,y);}
+          g.textAlign="center";g.textBaseline="top";
+          for(const v of(o.logX?logTicks(x0,x1):linTicks(x0,x1,Math.max(2,Math.floor(pw/90))))){const x=X(v);if(x<m.l-1||x>m.l+pw+1)continue;g.fillText((o.xFmt||fmtTick)(v),x,m.t+ph+7);}
+          g.strokeStyle=COLORS.line;g.beginPath();g.moveTo(m.l,m.t+ph+.5);g.lineTo(m.l+pw,m.t+ph+.5);g.stroke();
+          if(!o.logY&&y0<0&&y1>0){g.strokeStyle="#94a3b8";g.beginPath();const y=Math.round(Y(0))+.5;g.moveTo(m.l,y);g.lineTo(m.l+pw,y);g.stroke();}
+          if(o.xLabel){g.fillStyle=COLORS.muted;g.textAlign="center";g.textBaseline="bottom";g.fillText(o.xLabel,m.l+pw/2,h-3);}
+          // marks
+          g.save();g.beginPath();g.rect(m.l,m.t-2,pw,ph+4);g.clip();
+          for(const s of this.series){
+            if(s.type==="bar"){
+              const base=o.logY?y0:0;g.fillStyle=s.color;
+              for(let i=0;i<s.x.length;i++){const y=s.y[i];if(!(y>0))continue;const xa=X(s.x[i]-s.w/2),xb=X(s.x[i]+s.w/2),left=xa+1,width=Math.max(1,xb-xa-2),top=Y(y),bot=Y(base),hgt=Math.max(1,bot-top),r=Math.min(3,width/2,hgt);g.beginPath();g.moveTo(left,bot);g.lineTo(left,top+r);g.quadraticCurveTo(left,top,left+r,top);g.lineTo(left+width-r,top);g.quadraticCurveTo(left+width,top,left+width,top+r);g.lineTo(left+width,bot);g.closePath();g.fill();}
+            }else{
+              g.strokeStyle=s.color;g.lineWidth=s.width||2;g.lineJoin="round";g.lineCap="round";g.setLineDash(s.dash||[]);g.beginPath();let pen=false;
+              for(let i=0;i<s.x.length;i++){const x=s.x[i],y=s.y[i];if(!Number.isFinite(x)||!Number.isFinite(y)||(o.logX&&x<=0)||(o.logY&&y<=0)){pen=false;continue;}const px=X(x),py=Y(y);if(pen)g.lineTo(px,py);else{g.moveTo(px,py);pen=true;}}
+              g.stroke();g.setLineDash([]);
+              if(s.dots){g.fillStyle=s.color;for(let i=0;i<s.x.length;i++){const x=s.x[i],y=s.y[i];if(!Number.isFinite(x)||!Number.isFinite(y)||(o.logY&&y<=0))continue;g.beginPath();g.arc(X(x),Y(y),3,0,Math.PI*2);g.fill();}}
+            }
+          }
+          g.restore();
+          // direct labels at the right end of each line (only when there are several series)
+          if(this.series.length>1){g.font=`700 10px ${COLORS.mono}`;g.fillStyle=COLORS.ink;g.textAlign="right";g.textBaseline="bottom";const used=[];
+            for(const s of this.series){if(s.type==="bar")continue;for(let i=s.x.length-1;i>=0;i--){if(Number.isFinite(s.x[i])&&Number.isFinite(s.y[i])){let y=Y(s.y[i])-6;for(const u of used)if(Math.abs(u-y)<12)y=u-12;y=Math.max(m.t+10,y);used.push(y);g.fillText(s.short||s.label,m.l+pw-4,y);break;}}}}
+          // hover crosshair + tooltip
+          if(!this.hover||this.hover.x<m.l||this.hover.x>m.l+pw||!this.series.length){this.tip.style.display="none";return;}
+          const ref=this.series[0];const xv=o.logX?Math.pow(10,tx0+(this.hover.x-m.l)/pw*(tx1-tx0)):x0+(this.hover.x-m.l)/pw*(x1-x0);
+          const pair=nearestIndex(ref.x,xv);if(pair===-1){this.tip.style.display="none";return;}
+          const idx=Math.abs(X(ref.x[pair[0]])-this.hover.x)<=Math.abs(X(ref.x[pair[1]])-this.hover.x)?pair[0]:pair[1];
+          const hx=X(ref.x[idx]);g.strokeStyle="#94a3b8";g.lineWidth=1;g.beginPath();g.moveTo(Math.round(hx)+.5,m.t);g.lineTo(Math.round(hx)+.5,m.t+ph);g.stroke();
+          let html=`<b>${(o.xTip||o.xFmt||fmtTick)(ref.x[idx])}</b>`;
+          for(const s of this.series){const p2=nearestIndex(s.x,ref.x[idx]);if(p2===-1)continue;const j=Math.abs(s.x[p2[0]]-ref.x[idx])<=Math.abs(s.x[p2[1]]-ref.x[idx])?p2[0]:p2[1];const y=s.y[j];
+            if(Number.isFinite(y)&&s.type!=="bar"&&!(o.logY&&y<=0)){g.beginPath();g.arc(X(s.x[j]),Y(y),4.5,0,Math.PI*2);g.fillStyle="#fcfcfb";g.fill();g.beginPath();g.arc(X(s.x[j]),Y(y),3.5,0,Math.PI*2);g.fillStyle=s.color;g.fill();}
+            html+=`<div><i style="border-color:${s.color}${s.dash?";border-top-style:dashed":""}"></i>${s.label}: ${Number.isFinite(y)?(o.yTip||fmtTick)(y):"—"}</div>`;}
+          this.tip.innerHTML=html;this.tip.style.display="block";
+          const tw=this.tip.offsetWidth,th=this.tip.offsetHeight;let left=this.hover.x+14;if(left+tw>w-4)left=this.hover.x-tw-14;let top=this.hover.y-th-10;if(top<4)top=this.hover.y+14;
+          this.tip.style.left=Math.max(4,left)+"px";this.tip.style.top=Math.min(h-th-4,top)+"px";
+        }
+      }
+
+      /* ===================== Encoder maths ===================== */
+      const COUNTS=2097152,HALF=COUNTS/2,ARCSEC_PER_COUNT=1296000/COUNTS,DEG_PER_COUNT=360/COUNTS;
+      const F={OVER:1,WEAK:2,UV:4,CRC:8,NOSIG:16};
+      const wrapDeg=d=>((d%360)+540)%360-180;
+      const log2=Math.log2;
+      function detrend(ts,ys){
+        const n=ys.length;if(n<3)return null;let mt=0,my=0;for(let i=0;i<n;i++){mt+=ts[i];my+=ys[i];}mt/=n;my/=n;
+        let sxy=0,sxx=0;for(let i=0;i<n;i++){const dt=ts[i]-mt;sxy+=dt*(ys[i]-my);sxx+=dt*dt;}const b=sxx>0?sxy/sxx:0;
+        const res=new Array(n);let ss=0,mn=Infinity,mx=-Infinity;for(let i=0;i<n;i++){const r=ys[i]-(my+b*(ts[i]-mt));res[i]=r;ss+=r*r;if(r<mn)mn=r;if(r>mx)mx=r;}
+        return{res,slope:b,mean:my,sd:Math.sqrt(ss/Math.max(1,n-2)),pp:mx-mn,min:mn,max:mx};
+      }
+      function bitsFrom(sd){if(!(sd>0))return{eff:21,nf:21,exact:true};return{eff:Math.min(21,log2(COUNTS/sd)),nf:Math.min(21,log2(COUNTS/(6.6*sd))),exact:false};}
+      function histogram(res){
+        let mn=Infinity,mx=-Infinity;for(const r of res){if(r<mn)mn=r;if(r>mx)mx=r;}if(!Number.isFinite(mn))return{x:[],y:[],w:1};
+        const lo=Math.floor(mn+.5)-.5,hi=Math.ceil(mx-.5)+.5;let w=1;const span=hi-lo;if(span/w>40)w=niceStep(span,30);
+        const start=Math.floor(lo/w)*w,nb=Math.max(1,Math.ceil((hi-start)/w)),y=new Array(nb).fill(0),x=new Array(nb);
+        for(let i=0;i<nb;i++)x[i]=start+(i+.5)*w;for(const r of res){const k=Math.min(nb-1,Math.max(0,Math.floor((r-start)/w)));y[k]++;}
+        return{x,y,w};
+      }
+      function fftInPlace(re,im){
+        const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
+        for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const a=i+k,b=a+len/2,tr=re[b]*cr-im[b]*ci,ti=re[b]*ci+im[b]*cr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr;}}}
+      }
+      function spectrum(res,fs){
+        const n=Math.pow(2,Math.floor(log2(res.length)));if(n<16)return{f:[],a:[]};const seg=res.slice(res.length-n);
+        let mean=0;for(const v of seg)mean+=v;mean/=n;const re=new Float64Array(n),im=new Float64Array(n);let wsum=0;
+        for(let i=0;i<n;i++){const w=.5-.5*Math.cos(2*Math.PI*i/(n-1));wsum+=w;re[i]=(seg[i]-mean)*w;}
+        fftInPlace(re,im);const f=[],a=[];for(let k=1;k<=n/2;k++){f.push(k*fs/n);a.push(2*Math.hypot(re[k],im[k])/wsum);}return{f,a};
+      }
+      function allanDev(ys,tau0){
+        const n=ys.length,S=new Float64Array(n+1);for(let i=0;i<n;i++)S[i+1]=S[i]+ys[i];const tau=[],dev=[];
+        for(let m=1;3*m<=n;m*=2){let sum=0,cnt=0;for(let k=0;k+2*m<=n;k++){const a=(S[k+m]-S[k])/m,b=(S[k+2*m]-S[k+m])/m;sum+=(b-a)*(b-a);cnt++;}if(cnt)  {tau.push(m*tau0);dev.push(Math.sqrt(sum/(2*cnt)));}}
+        return{tau,dev};
+      }
+      function unwrapCounts(raws,flags){const out=new Array(raws.length);let acc=null,last=null;for(let i=0;i<raws.length;i++){if(flags[i]&F.NOSIG){out[i]=NaN;continue;}if(last===null)acc=raws[i];else{let d=raws[i]-last;if(d>HALF)d-=COUNTS;if(d<-HALF)d+=COUNTS;acc+=d;}last=raws[i];out[i]=acc;}return out;}
+      function meanSd(arr){const n=arr.length;if(!n)return{mean:NaN,sd:NaN,min:NaN,max:NaN};let s=0,mn=Infinity,mx=-Infinity;for(const v of arr){s+=v;if(v<mn)mn=v;if(v>mx)mx=v;}const mean=s/n;let ss=0;for(const v of arr)ss+=(v-mean)*(v-mean);return{mean,sd:Math.sqrt(ss/Math.max(1,n-1)),min:mn,max:mx};}
+      const fmtSec=s=>s<1e-3?`${+(s*1e6).toPrecision(3)} µs`:s<1?`${+(s*1e3).toPrecision(3)} ms`:`${+s.toPrecision(3)} s`;
+      const fmtInt=n=>Number(n).toLocaleString();
+      const pct=(n,total)=>total?`${(100*n/total).toFixed(n&&n/total<.001?3:2)}% of reads`:"--";
+      function downloadCsv(name,header,rows){const text=[header.join(","),...rows.map(r=>r.join(","))].join("\n");const url=URL.createObjectURL(new Blob([text],{type:"text/csv"}));const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
+      /* ===================== Encoder Lab: live stream ===================== */
+      const MAX_KEEP_SEC=30;
+      const lab={next:null,meta:null,zeroRaw:null,reversed:null,t:[],raw:[],step:[],flags:[],enc:[],est:[],diff:[],vel:[],tSec:0,lastTus:null,lastRaw:null,encU:null,dropped:0,paused:false,windowSec:10,noiseSec:1,capturing:false,capture:null,errorShown:false};
+      const charts={
+        pos:new Chart("c-pos",{xLabel:"seconds ago",xFmt:v=>fmtTick(v),xTip:v=>`${v.toFixed(2)} s`,yTip:v=>`${v.toFixed(3)}°`,yFmt:v=>fmtTick(v)+"°",minSpan:.5,aria:"Encoder angle and step estimate over time"}),
+        diff:new Chart("c-diff",{xLabel:"seconds ago",xTip:v=>`${v.toFixed(2)} s`,yTip:v=>`${v.toFixed(4)}°`,yFmt:v=>fmtTick(v)+"°",minSpan:.05,aria:"Tracking error over time"}),
+        vel:new Chart("c-vel",{xLabel:"seconds ago",xTip:v=>`${v.toFixed(2)} s`,yTip:v=>`${v.toFixed(2)} °/s`,minSpan:2,aria:"Shaft velocity over time"}),
+        noise:new Chart("c-noise",{xLabel:"seconds ago",xTip:v=>`${v.toFixed(3)} s`,yTip:v=>`${v.toFixed(2)} counts`,minSpan:4,aria:"Encoder noise residual"}),
+        hist:new Chart("c-hist",{xLabel:"wobble (counts)",zeroY:true,xTip:v=>`≈ ${v.toFixed(1)} counts`,yTip:v=>`${v} samples`,aria:"Noise histogram"}),
+        cap:new Chart("c-cap",{xLabel:"time (ms)",xTip:v=>`${v.toFixed(3)} ms`,yTip:v=>`${v.toFixed(2)} counts`,minSpan:4,empty:"Run a capture to see this",aria:"Captured noise residual"}),
+        capHist:new Chart("c-cap-hist",{xLabel:"wobble (counts)",zeroY:true,xTip:v=>`≈ ${v.toFixed(1)} counts`,yTip:v=>`${v} samples`,empty:"Run a capture to see this",aria:"Captured noise histogram"}),
+        fft:new Chart("c-fft",{xLabel:"frequency (Hz)",logY:true,xTip:v=>`${v.toFixed(1)} Hz`,yTip:v=>`${v.toPrecision(3)} counts`,empty:"Run a capture to see this",aria:"Noise amplitude spectrum"}),
+        adev:new Chart("c-adev",{xLabel:"averaging time (s)",logX:true,logY:true,xTip:v=>`τ = ${fmtSec(v)}`,yTip:v=>`${v.toPrecision(3)} counts`,empty:"Run a capture to see this",aria:"Allan deviation"})
+      };
+      // Bits display
+      const bitEls=[];for(let b=20;b>=0;b--){const el=document.createElement("div");el.className="bit";el.innerHTML=`<small>${b}</small><span>-</span>`;$("bits").append(el);bitEls[b]=el;}
+
+      function labResetHistory(){Object.assign(lab,{t:[],raw:[],step:[],flags:[],enc:[],est:[],diff:[],vel:[],tSec:0,lastTus:null,lastRaw:null,encU:null});}
+      function ingest(d){
+        if(d.reset||(lab.zeroRaw!==null&&d.zeroRaw!==lab.zeroRaw)||(lab.reversed!==null&&d.reversed!==lab.reversed)){if(lab.t.length)log("Encoder history restarted (re-zero or ESP32 restart).");labResetHistory();}
+        if(d.dropped){lab.dropped++;$("h-drop").textContent=lab.dropped;}
+        lab.meta=d;lab.zeroRaw=d.zeroRaw;lab.reversed=d.reversed;
+        const sign=d.reversed?-1:1,degPerStep=360/d.stepsPerRev;
+        for(let i=0;i<d.raw.length;i++){
+          const tu=d.t[i]>>>0;if(lab.lastTus!==null)lab.tSec+=((tu-lab.lastTus)>>>0)/1e6;lab.lastTus=tu;
+          const raw=d.raw[i],step=d.step[i],fl=d.flags[i],est=step*degPerStep;let enc=NaN;
+          if(!(fl&F.NOSIG)){
+            if(lab.lastRaw===null){const rel=((((sign*(raw-d.zeroRaw))%COUNTS)+COUNTS)%COUNTS)*DEG_PER_COUNT;lab.encU=est+wrapDeg(rel-est);}
+            else{let dc=raw-lab.lastRaw;if(dc>HALF)dc-=COUNTS;if(dc<-HALF)dc+=COUNTS;lab.encU+=sign*dc*DEG_PER_COUNT;}
+            lab.lastRaw=raw;enc=lab.encU;
+          }
+          lab.t.push(lab.tSec);lab.raw.push(raw);lab.step.push(step);lab.flags.push(fl);lab.enc.push(enc);lab.est.push(est);lab.diff.push(est-enc);
+          const n=lab.t.length,j=n-6;let v=NaN;if(j>=0&&Number.isFinite(enc)&&Number.isFinite(lab.enc[j])&&lab.t[n-1]>lab.t[j])v=(enc-lab.enc[j])/(lab.t[n-1]-lab.t[j]);lab.vel.push(v);
+        }
+        let cut=0;while(cut<lab.t.length&&lab.tSec-lab.t[cut]>MAX_KEEP_SEC)cut++;
+        if(cut)for(const k of["t","raw","step","flags","enc","est","diff","vel"])lab[k].splice(0,cut);
+        lab.next=d.next;
+      }
+      async function labPoll(){
+        try{const d=await request(`/api/encoder/stream${lab.next===null?"":`?since=${lab.next}`}`);ingest(d);$("lab-error").classList.remove("show");labRender();}
+        catch(error){$("lab-error").textContent=`Encoder stream unavailable: ${error.message}. (Old firmware? Upload the new pid_v1.ino.)`;$("lab-error").classList.add("show");}
+      }
+      function sliceFrom(sec){const tEnd=lab.tSec;let i=lab.t.length;while(i>0&&tEnd-lab.t[i-1]<=sec)i--;return i;}
+      function setText(id,text,cls){const el=$(id);el.textContent=text;if(cls!==undefined)el.className=`value ${cls}`;}
+      function labRender(){
+        if(state.tab!=="encoder")return;
+        const n=lab.t.length,d=lab.meta;
+        if(d){
+          // Health
+          const s=d.stats,r=s.reads;
+          setText("h-reads",fmtInt(r));$("h-spi").textContent=`SPI ${d.spiHz/1e6} MHz · ${1e6/d.intervalUs} Hz stream`;
+          const health=[["h-crc",s.crcErrors,.001],["h-weak",s.weakField,.01],["h-nosig",s.noSignal,.001],["h-over",s.overspeed,.001],["h-uv",s.underVoltage,.001]];
+          for(const[id,v,lim]of health){setText(id,fmtInt(v),v===0?"green":v/Math.max(1,r)>lim?"red":"amber");$(id+"-pct").textContent=r?pct(v,r):"--";}
+          const weakFrac=r?s.weakField/r:0;
+          if(!r){setText("h-verdict","--","");$("h-verdict-sub").textContent="--";}
+          else if(s.noSignal/r>.5){setText("h-verdict","NO DATA","red");$("h-verdict-sub").textContent="check CSN, MISO and power wires";}
+          else if(weakFrac>.5){setText("h-verdict","TOO WEAK","red");$("h-verdict-sub").textContent="move magnet closer & center it";}
+          else if(weakFrac>.01){setText("h-verdict","BORDERLINE","amber");$("h-verdict-sub").textContent="field drops out sometimes";}
+          else{setText("h-verdict","GOOD","green");$("h-verdict-sub").textContent="field strength OK";}
+          const up=Math.floor(d.uptimeMs/1000);$("h-uptime").textContent=`UPTIME ${Math.floor(up/3600)}h ${Math.floor(up%3600/60)}m ${up%60}s`;
+        }
+        if(!n||!d)return;
+        const last=n-1,raw=lab.raw[last],fl=lab.flags[last],ok=!(fl&F.NOSIG);
+        // Readout tiles
+        if(ok){
+          const sign=d.reversed?-1:1,rel=((((sign*(raw-d.zeroRaw))%COUNTS)+COUNTS)%COUNTS)*DEG_PER_COUNT;
+          setText("l-rel",rel.toFixed(4));setText("l-abs",(raw*DEG_PER_COUNT).toFixed(4));setText("l-raw",fmtInt(raw));
+          const diff=lab.diff[last];$("l-diff").textContent=diff.toFixed(4);$("l-diff-wrap").className=`value ${Math.abs(diff)>1?"red":Math.abs(diff)>.2?"amber":"green"}`;$("l-diff-steps").textContent=`${(diff/(360/d.stepsPerRev)).toFixed(1)} microsteps`;
+        }else{for(const id of["l-rel","l-abs","l-raw","l-diff"])$(id).textContent="--";}
+        let vSum=0,vN=0;for(let i=Math.max(0,n-20);i<n;i++)if(Number.isFinite(lab.vel[i])){vSum+=lab.vel[i];vN++;}const vel=vN?vSum/vN:NaN;
+        $("l-vel").textContent=Number.isFinite(vel)?vel.toFixed(2):"--";$("l-rpm").textContent=Number.isFinite(vel)?`${(vel/6).toFixed(2)} RPM`:"-- RPM";
+        const i1=sliceFrom(1),dts=[];for(let i=Math.max(1,i1);i<n;i++)dts.push((lab.t[i]-lab.t[i-1])*1e6);const dt=meanSd(dts);
+        $("l-rate").textContent=dts.length&&dt.mean>0?(1e6/dt.mean).toFixed(1):"--";$("l-jitter").textContent=dts.length?`jitter ±${dt.sd.toFixed(0)} µs`:"jitter --";
+        let link="OK",cls="green",sub="readings look clean";
+        if(!ok){link="NO SIGNAL";cls="red";sub="check CSN / MISO / power";}else if(fl&F.CRC){link="CRC ERR";cls="amber";sub="garbled reading on the wires";}else if(fl&F.UV){link="LOW VOLT";cls="amber";sub="sensor supply sagging";}else if(fl&F.OVER){link="OVERSPEED";cls="amber";sub="spinning too fast to track";}else if(fl&F.WEAK){link="WEAK FIELD";cls="amber";sub="magnet too far / off-center";}
+        setText("l-link",link,cls);$("l-link-sub").textContent=sub;
+        // Bits
+        const iN=sliceFrom(lab.noiseSec),flips=new Array(21).fill(0);let pairs=0;
+        for(let i=Math.max(iN,1);i<n;i++){if((lab.flags[i]|lab.flags[i-1])&F.NOSIG)continue;const x=lab.raw[i]^lab.raw[i-1];pairs++;for(let b=0;b<21;b++)if(x>>b&1)flips[b]++;}
+        for(let b=0;b<21;b++){const rate=pairs?flips[b]/pairs:0,el=bitEls[b];el.lastChild.textContent=ok?(raw>>b&1):"-";el.style.background=`rgba(7,133,198,${(rate*.95).toFixed(3)})`;el.classList.toggle("hot",rate>.45);el.title=`bit ${b} = ${(360/Math.pow(2,21-b)).toPrecision(3)}° · flips on ${(rate*100).toFixed(1)}% of samples`;}
+        // Live noise
+        const nts=[],nys=[];for(let i=iN;i<n;i++)if(Number.isFinite(lab.enc[i])){nts.push(lab.t[i]);nys.push(lab.enc[i]/DEG_PER_COUNT);}
+        const dn=detrend(nts,nys);
+        if(dn){const b=bitsFrom(dn.sd);$("n-sd").textContent=dn.sd.toFixed(2);$("n-sd-arc").textContent=`${(dn.sd*ARCSEC_PER_COUNT).toFixed(2)} arcsec · ${(dn.sd*DEG_PER_COUNT).toExponential(2)}°`;$("n-pp").textContent=dn.pp.toFixed(1);$("n-pp-deg").textContent=`${(dn.pp*DEG_PER_COUNT).toFixed(5)}° · ${(dn.pp*ARCSEC_PER_COUNT).toFixed(1)}″`;$("n-eff").textContent=b.exact?"21":b.eff.toFixed(1);$("n-nf").textContent=b.exact?"21":b.nf.toFixed(1);
+          $("noise-moving").classList.toggle("show",Math.abs(dn.slope*DEG_PER_COUNT)>.5||(Number.isFinite(vel)&&Math.abs(vel)>.5));}
+        if(lab.paused)return;
+        // Charts
+        const iw=sliceFrom(lab.windowSec),xs=[],enc=[],est=[],dif=[],vl=[];
+        for(let i=iw;i<n;i++){xs.push(lab.t[i]-lab.tSec);enc.push(lab.enc[i]);est.push(lab.est[i]);dif.push(lab.diff[i]);vl.push(lab.vel[i]);}
+        charts.pos.set([{label:"Encoder (measured)",short:"encoder",x:xs,y:enc,color:COLORS.green},{label:"Estimate (steps)",short:"estimate",x:xs,y:est,color:COLORS.blue,dash:[6,4]}],{xMin:-lab.windowSec,xMax:0});
+        charts.diff.set([{label:"Estimate − encoder",x:xs,y:dif,color:COLORS.violet}],{xMin:-lab.windowSec,xMax:0});
+        charts.vel.set([{label:"Velocity",x:xs,y:vl,color:COLORS.blue}],{xMin:-lab.windowSec,xMax:0});
+        if(dn){const rx=nts.map(t=>t-lab.tSec);charts.noise.set([{label:"Wobble",x:rx,y:dn.res,color:COLORS.green,width:1.5}],{xMin:-lab.noiseSec,xMax:0});const hg=histogram(dn.res);charts.hist.set([{type:"bar",label:"Samples",x:hg.x,y:hg.y,w:hg.w,color:COLORS.green}]);}
+      }
+      $("lab-pause").addEventListener("click",()=>{lab.paused=!lab.paused;$("lab-pause").textContent=lab.paused?"Resume Charts":"Pause Charts";if(!lab.paused)labRender();});
+      $("lab-window").addEventListener("change",e=>{lab.windowSec=Number(e.target.value);labRender();});
+      $("lab-noise-window").addEventListener("change",e=>{lab.noiseSec=Number(e.target.value);labRender();});
+      $("lab-export").addEventListener("click",()=>{if(!lab.t.length)return;const rows=lab.t.map((t,i)=>[t.toFixed(6),lab.raw[i],lab.step[i],lab.flags[i],Number.isFinite(lab.enc[i])?lab.enc[i].toFixed(6):"",lab.est[i].toFixed(6),Number.isFinite(lab.diff[i])?lab.diff[i].toFixed(6):"",Number.isFinite(lab.vel[i])?lab.vel[i].toFixed(4):""]);downloadCsv(`encoder-live-${Date.now()}.csv`,["time_s","raw_count","step","flags","encoder_deg","estimate_deg","estimate_minus_encoder_deg","velocity_deg_per_s"],rows);});
+      $("lab-reset-stats").addEventListener("click",async()=>{try{const d=await request("/api/encoder/reset-stats",{method:"POST"});if(lab.meta){lab.meta.stats=d.stats;}lab.dropped=0;$("h-drop").textContent="0";log("Encoder counters reset.","success");labRender();}catch(error){$("lab-error").textContent=`Reset failed: ${error.message}`;$("lab-error").classList.add("show");}});
+
+      /* ===================== Encoder Lab: high-speed capture ===================== */
+      async function runCapture(){
+        const count=Number($("cap-count").value),intervalUs=Number($("cap-interval").value);
+        if(count*intervalUs>3e6){$("cap-error").textContent="That capture would take over 3 seconds. Pick fewer samples or a shorter interval.";$("cap-error").classList.add("show");return;}
+        $("cap-error").classList.remove("show");lab.capturing=true;controls();setStatus("Capturing");$("cap-run").textContent="Capturing…";
+        // Wait for any status poll already in flight to finish so the ESP32 isn't busy.
+        for(let i=0;i<20&&state.polling;i++)await new Promise(r=>setTimeout(r,50));
+        try{const d=await request("/api/encoder/capture",{method:"POST",body:JSON.stringify({count,intervalUs})},count*intervalUs/1000+6000);analyseCapture(d);log(`Encoder capture: ${count} samples @ ${intervalUs} µs.`,"success");}
+        catch(error){$("cap-error").textContent=`Capture failed: ${error.message}`;$("cap-error").classList.add("show");log("Encoder capture failed.","error-log");}
+        finally{lab.capturing=false;$("cap-run").textContent="▷ Capture";lab.next=null;controls();state.lastStatus="Capturing";poll();}
+      }
+      function analyseCapture(d){
+        const n=d.raw.length,u=unwrapCounts(d.raw,d.flags),ts=[],ys=[],dts=[];let bad=0,nosig=0;
+        for(let i=0;i<n;i++){if(d.flags[i]&F.NOSIG){nosig++;continue;}if(d.flags[i]&F.CRC)bad++;ts.push(d.t[i]/1e6);ys.push(u[i]);}
+        for(let i=1;i<n;i++)dts.push(d.t[i]-d.t[i-1]);
+        const dt=meanSd(dts),fs=1e6/dt.mean,dn=detrend(ts,ys);
+        lab.capture={d,u,ts,dn,fs};$("cap-export").disabled=false;
+        $("c-fs").textContent=fs.toFixed(0);$("c-dur").textContent=`${n} samples · ${(d.t[n-1]/1000).toFixed(1)} ms`;
+        $("c-jit").textContent=`±${dt.sd.toFixed(1)}`;$("c-jit-range").textContent=`min ${dt.min} / max ${dt.max} µs`;
+        setText("c-bad",`${bad+nosig}`,bad+nosig?"amber":"green");const moved=d.stepEnd-d.stepStart;$("c-moved").textContent=moved?`⚠ motor moved ${moved} microsteps`:"motor still (good)";
+        if(!dn){for(const id of["c-sd","c-pp","c-bits","c-peak","c-tau"])$(id).textContent="--";return;}
+        const b=bitsFrom(dn.sd);
+        $("c-sd").textContent=dn.sd.toFixed(2);$("c-sd-arc").textContent=`${(dn.sd*ARCSEC_PER_COUNT).toFixed(2)} arcsec`;
+        $("c-pp").textContent=dn.pp.toFixed(1);$("c-pp-deg").textContent=`${(dn.pp*DEG_PER_COUNT).toFixed(5)}°`;
+        $("c-bits").textContent=b.exact?"21 / 21":`${b.eff.toFixed(1)} / ${b.nf.toFixed(1)}`;
+        charts.cap.set([{label:"Wobble",x:ts.map(t=>t*1000),y:dn.res,color:COLORS.green,width:1.5}]);
+        const hg=histogram(dn.res);charts.capHist.set([{type:"bar",label:"Samples",x:hg.x,y:hg.y,w:hg.w,color:COLORS.green}]);
+        const sp=spectrum(dn.res,fs);let pk=-1;for(let k=0;k<sp.a.length;k++)if(pk<0||sp.a[k]>sp.a[pk])pk=k;
+        charts.fft.set([{label:"Amplitude",x:sp.f,y:sp.a,color:COLORS.violet,width:1.5}],{xMin:0,xMax:fs/2});
+        if(pk>=0){$("c-peak").textContent=sp.f[pk].toFixed(1);$("c-peak-amp").textContent=`${sp.a[pk].toPrecision(3)} counts amplitude`;}
+        const ad=allanDev(ys,1/fs);let best=-1;for(let k=0;k<ad.dev.length;k++)if(ad.dev[k]>0&&(best<0||ad.dev[k]<ad.dev[best]))best=k;
+        charts.adev.set([{label:"Allan deviation",x:ad.tau,y:ad.dev,color:COLORS.blue,dots:true}]);
+        if(best>=0){$("c-tau").textContent=fmtSec(ad.tau[best]);$("c-tau-sub").textContent=`${ad.dev[best].toPrecision(3)} counts at best (${(ad.dev[best]*ARCSEC_PER_COUNT).toPrecision(3)}″)`;}
+      }
+      $("cap-run").addEventListener("click",runCapture);
+      $("cap-export").addEventListener("click",()=>{const c=lab.capture;if(!c)return;const rows=c.d.t.map((t,i)=>[t,c.d.raw[i],c.d.flags[i],Number.isFinite(c.u[i])?c.u[i]:""]);downloadCsv(`encoder-capture-${Date.now()}.csv`,["time_us","raw_count","flags","unwrapped_count"],rows);});
+
+      /* ===================== PID Lab ===================== */
+      // Samples the closed-loop telemetry already in /api/status (~4 Hz) into a
+      // rolling buffer and plots error, the P/I/D split, the corrections sent,
+      // and target-vs-measured. No extra firmware endpoint — it rides the poll.
+      const PID_KEEP_SEC=120;
+      const pid={t0:null,windowSec:30,paused:false,t:[],err:[],p:[],i:[],d:[],out:[],speed:[],target:[],actual:[]};
+      const pidNum=v=>Number.isFinite(Number(v))?Number(v):NaN;
+      const pidCharts={
+        error:new Chart("c-pid-error",{xLabel:"seconds ago",xTip:v=>`${v.toFixed(1)} s`,yTip:v=>`${v.toFixed(3)}°`,yFmt:v=>fmtTick(v)+"°",zeroY:true,minSpan:.2,aria:"Tracking error over time"}),
+        pos:new Chart("c-pid-pos",{xLabel:"seconds ago",xTip:v=>`${v.toFixed(1)} s`,yTip:v=>`${v.toFixed(2)}°`,yFmt:v=>fmtTick(v)+"°",minSpan:1,aria:"Target and measured position over time"}),
+        terms:new Chart("c-pid-terms",{xLabel:"seconds ago",xTip:v=>`${v.toFixed(1)} s`,yTip:v=>`${v.toFixed(1)}`,zeroY:true,minSpan:1,aria:"PID term contributions over time"}),
+        output:new Chart("c-pid-output",{xLabel:"seconds ago",xTip:v=>`${v.toFixed(1)} s`,yTip:v=>`${v.toFixed(1)}`,zeroY:true,minSpan:1,aria:"Controller output and command speed over time"})
+      };
+      function pidClear(){Object.assign(pid,{t0:null,t:[],err:[],p:[],i:[],d:[],out:[],speed:[],target:[],actual:[]});}
+      function pidSample(d){
+        if(!d||d.mode===undefined)return;   // only closed-loop status payloads carry PID telemetry
+        const now=performance.now()/1000;if(pid.t0===null)pid.t0=now;const t=now-pid.t0;
+        pid.t.push(t);pid.err.push(pidNum(d.error));
+        pid.p.push(pidNum(d.p));pid.i.push(pidNum(d.i));pid.d.push(pidNum(d.d));
+        pid.out.push(pidNum(d.output));pid.speed.push(pidNum(d.speed));
+        pid.target.push(pidNum(d.target));pid.actual.push(pidNum(d.actual));
+        let cut=0;while(cut<pid.t.length&&t-pid.t[cut]>PID_KEEP_SEC)cut++;
+        if(cut)for(const k of["t","err","p","i","d","out","speed","target","actual"])pid[k].splice(0,cut);
+        if(state.tab==="pid")pidRender();
+      }
+      function pidRender(){
+        if(state.tab!=="pid")return;
+        const d=state.data,set=(id,v,digits=2,unit="")=>{$(id).textContent=Number.isFinite(Number(v))?Number(v).toFixed(digits)+unit:"--";};
+        if(d){
+          set("pl-kp",d.kp);set("pl-ki",d.ki);set("pl-kd",d.kd);
+          set("pl-p",d.p);set("pl-i",d.i);set("pl-d",d.d);set("pl-out",d.output,1);set("pl-speed",d.speed,1);
+          set("pl-err",d.error,3,"°");set("pl-target",d.target,3,"°");set("pl-actual",d.actual,3,"°");
+          const st=d.state||(d.fault?"fault":!d.enabled?"disabled":"");
+          $("pl-state").textContent=st?st.toUpperCase():"--";
+          $("pl-state").className=`value ${st==="settled"?"green":st==="fault"?"red":st==="moving"?"amber":""}`;
+          $("pl-state-sub").textContent=d.fault?(d.faultReason||"fault"):d.settled?"holding target":!d.enabled?"drive off":`tol ±${d.positionTolerance??"--"}°`;
+          $("pl-err").className=`value ${Math.abs(pidNum(d.error))>.1?"amber":"green"}`;
+        }
+        if(pid.paused||!pid.t.length)return;
+        const n=pid.t.length;let i0=n;while(i0>0&&pid.t[n-1]-pid.t[i0-1]<=pid.windowSec)i0--;
+        const xs=[];for(let i=i0;i<n;i++)xs.push(pid.t[i]-pid.t[n-1]);
+        const slice=k=>{const a=[];for(let i=i0;i<n;i++)a.push(pid[k][i]);return a;};
+        const opt={xMin:-pid.windowSec,xMax:0};
+        pidCharts.error.set([{label:"Error",x:xs,y:slice("err"),color:COLORS.red}],opt);
+        pidCharts.pos.set([{label:"Measured",short:"measured",x:xs,y:slice("actual"),color:COLORS.green},{label:"Target",short:"target",x:xs,y:slice("target"),color:COLORS.amber,dash:[6,4]}],opt);
+        pidCharts.terms.set([{label:"P",x:xs,y:slice("p"),color:COLORS.blue},{label:"I",x:xs,y:slice("i"),color:COLORS.amber},{label:"D",x:xs,y:slice("d"),color:COLORS.violet}],opt);
+        pidCharts.output.set([{label:"Raw output",short:"output",x:xs,y:slice("out"),color:COLORS.ink},{label:"Command speed",short:"speed",x:xs,y:slice("speed"),color:COLORS.blue,dash:[6,4]}],opt);
+      }
+      $("pid-pause").addEventListener("click",()=>{pid.paused=!pid.paused;$("pid-pause").textContent=pid.paused?"Resume Charts":"Pause Charts";if(!pid.paused)pidRender();});
+      $("pid-window").addEventListener("change",e=>{pid.windowSec=Number(e.target.value);pidRender();});
+      $("pid-clear").addEventListener("click",()=>{pidClear();pidRender();log("PID history cleared.");});
+      $("pid-export").addEventListener("click",()=>{if(!pid.t.length)return;const f=v=>Number.isFinite(v)?v.toFixed(6):"";const rows=pid.t.map((t,i)=>[t.toFixed(3),f(pid.err[i]),f(pid.p[i]),f(pid.i[i]),f(pid.d[i]),f(pid.out[i]),f(pid.speed[i]),f(pid.target[i]),f(pid.actual[i])]);downloadCsv(`pid-trace-${Date.now()}.csv`,["time_s","error_deg","p_term","i_term","d_term","raw_output","command_speed","target_deg","measured_deg"],rows);});
+
+      /* ===================== Start ===================== */
+      showTab(location.hash==="#encoder"?"encoder":location.hash==="#pid"?"pid":"motion");
+      log("Console initialized. Connecting to /api/status...");poll();setInterval(poll,250);
+    })();
+  </script>
+</body>
+</html>

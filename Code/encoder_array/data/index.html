@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Magnet-Array Encoder Console</title>
+  <style>
+    :root{--bg:#e8edf2;--panel:#fff;--soft:#f4f7fa;--line:#cbd5e1;--grid:#e2e8f0;--ink:#172033;--muted:#64748b;--blue:#0785c6;--amber:#d97706;--green:#059669;--red:#dc2626;--violet:#4a3aa7;--mono:"Cascadia Code","SFMono-Regular",Consolas,monospace}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled,input:disabled{cursor:not-allowed;opacity:.48}
+    header{height:54px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 1px 3px #0f172a12}
+    .brand,.status-group,.status{display:flex;align-items:center}.brand{gap:11px}.brand svg{color:var(--blue)}h1{font-size:15px;letter-spacing:.13em;margin:0}.tag{padding:2px 6px;border:1px solid #bae6fd;background:#e0f2fe;color:var(--blue);border-radius:2px;font:700 10px var(--mono)}.status-group{gap:16px}.status{gap:8px;padding:5px 10px;border:1px solid var(--line);border-radius:4px;font:700 12px var(--mono);letter-spacing:.05em}.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.status.ready{color:var(--green);border-color:#6ee7b7;background:#ecfdf5}.status.ready .dot{background:var(--green)}.status.moving{color:var(--amber);border-color:#fcd34d;background:#fffbeb}.status.moving .dot{background:var(--amber);animation:pulse .7s alternate infinite}.status.fault,.status.disconnected{color:var(--red);border-color:#fca5a5;background:#fef2f2}.status.fault .dot,.status.disconnected .dot{background:var(--red)}.status.calibrating{color:var(--violet);border-color:#c4b5fd;background:#f5f3ff}.status.calibrating .dot{background:var(--violet);animation:pulse .7s alternate infinite}.sync{color:var(--muted);font:11px var(--mono)}
+    main{max-width:1440px;margin:auto;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.column{display:flex;flex-direction:column;gap:20px}.span2{grid-column:1/-1}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-top:3px solid #39a8e8;border-radius:5px;box-shadow:0 3px 10px #0f172a0d;overflow:hidden}.panel-head{min-height:43px;padding:8px 18px;background:var(--soft);border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.panel-title{display:flex;align-items:center;gap:9px;font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}.panel-title:before{content:"";width:4px;height:13px;background:var(--blue);box-shadow:9px 0 var(--blue)}.panel-body{padding:18px}
+    .gauge-area{text-align:center;padding:14px 20px 20px}.gauge-wrap{width:min(100%,420px);margin:auto}.gauge{display:block;width:100%;filter:drop-shadow(0 6px 10px #0f172a12)}#target-needle,#enc-needle{transition:transform .22s linear}
+    .readout{display:flex;justify-content:center;gap:34px;flex-wrap:wrap;margin-top:6px}.ro{min-width:120px}.ro .big{font:700 34px var(--mono);font-variant-numeric:tabular-nums;line-height:1.1}.ro.enc .big{color:var(--green)}.ro.tgt .big{color:var(--amber)}.ro .cap{color:var(--muted);font:700 10px var(--mono);letter-spacing:.11em;margin-top:2px}
+    .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{min-width:0;padding:12px;background:#f8fafc;border:1px solid var(--line);border-radius:4px}.label{display:block;margin-bottom:9px;color:var(--muted);font:700 10px var(--mono);letter-spacing:.06em;text-transform:uppercase}.value{display:block;overflow:hidden;text-overflow:ellipsis;font:700 20px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}.sub{display:block;margin-top:4px;color:var(--muted);font:11px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.unit{font-size:11px;color:var(--muted)}.blue{color:var(--blue)}.amber{color:var(--amber)}.green{color:var(--green)}.red{color:var(--red)}.violet{color:var(--violet)}
+    .control{margin-bottom:18px}.input-row{display:flex;gap:10px}input{min-width:0;flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:4px;background:#f8fafc;color:var(--ink);font-family:var(--mono);outline:none}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #0284c726}button{padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);font:700 11px var(--mono);letter-spacing:.04em;text-transform:uppercase}button:hover:not(:disabled){background:#f1f5f9}.primary{background:#88bfdb;color:#fff;border-color:#88bfdb}.primary:hover:not(:disabled){background:var(--blue)}.ccw{background:#c9b6e8;color:#2e1065;border-color:#b79fe0}.ccw:hover:not(:disabled){background:var(--violet);color:#fff}.cw{background:#8fd0b6;color:#064e3b;border-color:#71c3a2}.cw:hover:not(:disabled){background:var(--green);color:#fff}.grid-6{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.warning{background:#fffbeb;border-color:#fde68a;color:var(--amber)}.stop{width:100%;margin-top:16px;padding:14px;background:#dc8d90;color:#fff;border-color:#dc8d90;font-size:14px}.stop:hover:not(:disabled){background:var(--red)}.divider{border-top:1px solid #e2e8f0;padding-top:16px;margin-top:4px}
+    .error{display:none;margin-bottom:14px;padding:9px 12px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:3px;font:11px var(--mono)}.error.show{display:block}
+    .callout{margin-bottom:14px;padding:10px 12px;border:1px solid #bae6fd;background:#e0f2fe;color:#075985;border-radius:3px;font:11px/1.6 var(--mono)}.callout.warn{border-color:#fde68a;background:#fffbeb;color:#92400e}.callout.ok{border-color:#6ee7b7;background:#ecfdf5;color:#065f46}
+    .log{height:150px;overflow:auto;padding:11px 15px;background:#f8fafc;border:1px solid var(--line);border-radius:4px;font:11px/1.7 var(--mono)}.entry{display:grid;grid-template-columns:70px 1fr;gap:8px}.entry time{color:var(--muted)}.entry.error-log{color:var(--red)}.entry.success{color:var(--green)}
+    .chart{position:relative;height:200px;border:1px solid var(--grid);border-radius:4px;background:#fcfcfb}.chart canvas{display:block;width:100%;height:100%}.keys{display:flex;gap:14px;color:var(--muted);font:700 10px var(--mono)}.key{display:inline-flex;align-items:center;gap:6px}.key i{width:18px;border-top:2px solid}
+    @keyframes pulse{to{opacity:.45;transform:scale(.8)}}
+    @media(max-width:1024px){main{grid-template-columns:1fr}}@media(max-width:640px){header{height:auto;padding:12px 15px}main{padding:12px;gap:12px}.tiles{grid-template-columns:repeat(2,1fr)}.grid-6{grid-template-columns:repeat(3,1fr)}.value{font-size:17px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>
+      <h1>Magnet-Array Encoder Console</h1><span class="tag">ESP32 · MT6835 · OPEN-LOOP</span>
+    </div>
+    <div class="status-group"><div id="status" class="status"><span class="dot"></span><span id="status-text">CONNECTING</span></div><div class="sync">Updated: <span id="sync">--:--:--</span></div></div>
+  </header>
+
+  <main>
+    <!-- LEFT: live readout -->
+    <div class="column">
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Live Angle (relative to start · ±30°)</span><span id="drive-tag" class="tag">DE-ENERGIZED</span></div>
+        <div class="gauge-area">
+          <div class="gauge-wrap">
+            <svg class="gauge" viewBox="0 0 400 236" role="img" aria-label="Encoder and target angle gauge">
+              <!-- arc track: -30 (left) .. +30 (right), 0 straight up -->
+              <path d="M70 200 A130 130 0 0 1 330 200" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+              <g id="ticks" stroke="#94a3b8" stroke-width="2"></g>
+              <g id="tick-labels" fill="#64748b" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle"></g>
+              <!-- target needle (amber) -->
+              <g id="target-needle"><path d="M200 200 L200 92" stroke="#d97706" stroke-width="3" stroke-dasharray="4 4"/><path d="M200 86l-6 12h12z" fill="#d97706"/></g>
+              <!-- encoder needle (green) -->
+              <g id="enc-needle"><path d="M200 200 L200 80" stroke="#059669" stroke-width="4" stroke-linecap="round"/><circle cx="200" cy="78" r="6" fill="#059669" stroke="#fff" stroke-width="2"/></g>
+              <circle cx="200" cy="200" r="12" fill="#fff" stroke="#475569" stroke-width="2"/>
+            </svg>
+          </div>
+          <div class="readout">
+            <div class="ro enc"><div class="big"><span id="enc-big">--</span>°</div><div class="cap">● ENCODER (MEASURED)</div></div>
+            <div class="ro tgt"><div class="big"><span id="tgt-big">0.000</span>°</div><div class="cap">▲ TARGET (COMMANDED)</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Telemetry</span><span class="tag">~5 Hz</span></div>
+        <div class="panel-body">
+          <div class="tiles">
+            <div class="metric"><span class="label">Tracking Error</span><span class="value" id="t-error">--<span class="unit">°</span></span><span class="sub">target − encoder</span></div>
+            <div class="metric"><span class="label">Encoder Raw</span><span class="value blue" id="t-raw">--</span><span class="sub">0 … 2¹⁴ / period</span></div>
+            <div class="metric"><span class="label">Unwrapped Count</span><span class="value" id="t-cont">--</span><span class="sub">continuous</span></div>
+            <div class="metric"><span class="label">Within-Period</span><span class="value violet" id="t-elec">--<span class="unit">°</span></span><span class="sub">electrical</span></div>
+            <div class="metric"><span class="label">Resolution Gain</span><span class="value green" id="t-gain">--×</span><span class="sub">vs 1 magnet</span></div>
+            <div class="metric"><span class="label">Counts / Degree</span><span class="value" id="t-cpd">--</span><span class="sub">calibrated</span></div>
+            <div class="metric"><span class="label">Magnet Field</span><span class="value" id="t-field">--</span><span class="sub">status bits</span></div>
+            <div class="metric"><span class="label">Encoder Link</span><span class="value" id="t-link">--</span><span class="sub">SPI / CRC</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Trace · target vs encoder</span>
+          <div class="keys"><span class="key"><i style="border-color:#d97706"></i>TARGET</span><span class="key"><i style="border-color:#059669"></i>ENCODER</span></div>
+        </div>
+        <div class="panel-body"><div class="chart"><canvas id="trace"></canvas></div></div>
+      </section>
+    </div>
+
+    <!-- RIGHT: commands -->
+    <div class="column">
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Jog Command</span></div>
+        <div class="panel-body">
+          <div id="error-banner" class="error" role="alert"></div>
+          <div class="control">
+            <label class="label" for="step-input">Increment (degrees)</label>
+            <div class="input-row">
+              <input id="step-input" type="number" min="0" max="30" step="0.01" value="5" placeholder="5.00">
+              <button id="ccw" class="ccw" type="button">↺ CCW</button>
+              <button id="cw" class="cw" type="button">CW ↻</button>
+            </div>
+          </div>
+          <div class="control"><span class="label">Quick Jog</span>
+            <div class="grid-6" id="jogs">
+              <button data-jog="-5">−5°</button><button data-jog="-1">−1°</button><button data-jog="-0.1">−0.1°</button>
+              <button data-jog="0.1">+0.1°</button><button data-jog="1">+1°</button><button data-jog="5">+5°</button>
+            </div>
+          </div>
+          <form id="goto-form" class="control">
+            <label class="label" for="goto-input">Go To Absolute (−30° … +30° from start)</label>
+            <div class="input-row"><input id="goto-input" type="number" min="-30" max="30" step="0.01" placeholder="0.00"><button class="primary" type="submit">▷ Go To</button></div>
+          </form>
+          <div class="grid-3">
+            <button id="toggle" type="button">Enable Drive</button>
+            <button id="zero" type="button">Set Zero</button>
+            <button id="clear-fault" class="warning" type="button">Clear Fault</button>
+          </div>
+          <div class="divider"><button id="stop" class="stop" type="button">■ STOP / HALT</button></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Calibration</span><span id="cal-tag" class="tag">NOT CALIBRATED</span></div>
+        <div class="panel-body">
+          <div id="cal-note" class="callout warn">The magnet array makes the encoder sweep many periods per turn, so the degrees-per-count scale is unknown until measured. Enable the drive, keep near zero, then calibrate.</div>
+          <div class="control">
+            <label class="label" for="sweep-input">Calibration Sweep (5° – 25°, stays inside ±30°)</label>
+            <div class="input-row"><input id="sweep-input" type="number" min="5" max="25" step="1" value="20"><button id="calibrate" class="primary" type="button">⟳ Calibrate</button></div>
+          </div>
+          <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+            <div class="metric"><span class="label">Deg / Count</span><span class="value" id="c-dpc">--</span></div>
+            <div class="metric"><span class="label">Counts / Deg</span><span class="value blue" id="c-cpd">--</span></div>
+            <div class="metric"><span class="label">Gain vs 1 magnet</span><span class="value green" id="c-gain">--×</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">PID Control</span><span id="pid-tag" class="tag">OPEN-LOOP</span></div>
+        <div class="panel-body">
+          <div id="pid-note" class="callout warn">After calibrating, click <b>PID Calibrate</b>: it drives repeated step moves and, from each response, raises <b>Kp</b> first, then <b>Ki</b>, then <b>Kd</b> — so the gains come from this motor. It takes 1–3 min (watch the log), then holds 0. With PID on, any angle you command is driven and corrected by the encoder.</div>
+          <div class="grid-2">
+            <button id="pid-autotune" class="primary" type="button">⟲ PID Calibrate (auto-tune)</button>
+            <button id="pid-toggle" type="button">Turn PID On</button>
+          </div>
+          <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-top:14px">
+            <div class="metric"><span class="label">Kp</span><span class="value blue" id="p-kp">--</span></div>
+            <div class="metric"><span class="label">Ki</span><span class="value amber" id="p-ki">--</span></div>
+            <div class="metric"><span class="label">Kd</span><span class="value violet" id="p-kd">--</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Device Diagnostics</span><span id="diag-tag" class="tag">--</span></div>
+        <div class="panel-body">
+          <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+            <div class="metric"><span class="label">Uptime</span><span class="value" id="d-up">--</span><span class="sub">resets on reboot</span></div>
+            <div class="metric"><span class="label">Free Heap</span><span class="value" id="d-heap">--</span><span class="sub" id="d-minheap">min --</span></div>
+            <div class="metric"><span class="label">Wi-Fi RSSI</span><span class="value" id="d-rssi">--</span><span class="sub">dBm</span></div>
+            <div class="metric"><span class="label">Boot Count</span><span class="value blue" id="d-boot">--</span><span class="sub">since first flash</span></div>
+            <div class="metric"><span class="label">Reset Reason</span><span class="value" id="d-reset">--</span><span class="sub">last boot</span></div>
+            <div class="metric"><span class="label">Wi-Fi Drops</span><span class="value" id="d-drops">--</span><span class="sub" id="d-dreason">reason --</span></div>
+          </div>
+          <div class="grid-3" style="margin-top:14px">
+            <button id="dl-log" class="primary" type="button">⤓ Download Log</button>
+            <button id="view-log" type="button">View Log</button>
+            <button id="clear-log" class="warning" type="button">Clear Log</button>
+          </div>
+          <pre id="log-view" style="display:none;height:220px;overflow:auto;margin-top:12px;padding:11px 14px;background:#0b1220;color:#9fe8c8;border-radius:4px;font:11px/1.6 var(--mono);white-space:pre-wrap"></pre>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">Event Log</span><button id="reset-stats" class="warning" type="button" style="padding:4px 10px;font-size:10px">Reset Stats</button></div>
+        <div class="panel-body"><div class="log" id="log"></div></div>
+      </section>
+    </div>
+  </main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v,d=3) => (v==null||!isFinite(v)) ? "--" : Number(v).toFixed(d);
+const fmtUptime = ms => {const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return (h?h+"h ":"")+m+"m "+(s%60)+"s";};
+let last = null, online = false, prevUptime = null, prevGlitches = null, prevAutotuning = false;
+
+/* ---- gauge ticks ---- */
+(function buildTicks(){
+  const g=$("ticks"), gl=$("tick-labels"), cx=200, cy=200, r0=120, r1=134, lr=152;
+  for(let a=-30;a<=30;a+=10){
+    const rad=(a/30)*(Math.PI/2) - Math.PI/2; // 0=up
+    const x0=cx+r0*Math.cos(rad), y0=cy+r0*Math.sin(rad);
+    const x1=cx+r1*Math.cos(rad), y1=cy+r1*Math.sin(rad);
+    const ln=document.createElementNS("http://www.w3.org/2000/svg","line");
+    ln.setAttribute("x1",x0);ln.setAttribute("y1",y0);ln.setAttribute("x2",x1);ln.setAttribute("y2",y1);
+    g.appendChild(ln);
+    const t=document.createElementNS("http://www.w3.org/2000/svg","text");
+    t.setAttribute("x",cx+lr*Math.cos(rad));t.setAttribute("y",cy+lr*Math.sin(rad)+4);
+    t.textContent=a>0?("+"+a):a; gl.appendChild(t);
+  }
+})();
+function needle(id,deg){
+  const a=Math.max(-30,Math.min(30,deg||0));
+  $(id).setAttribute("transform",`rotate(${(a/30)*90} 200 200)`);
+}
+
+/* ---- logging ---- */
+function log(msg,kind){
+  const el=$("log"), e=document.createElement("div");
+  e.className="entry"+(kind?(" "+kind):"");
+  const t=new Date().toLocaleTimeString();
+  e.innerHTML=`<time>${t}</time><span>${msg}</span>`;
+  el.prepend(e); while(el.children.length>80) el.lastChild.remove();
+}
+function showError(msg){const b=$("error-banner");b.textContent=msg;b.classList.add("show");setTimeout(()=>b.classList.remove("show"),4000);}
+
+/* ---- API ---- */
+async function api(path,body){
+  const opt={method:body?"POST":"GET"};
+  if(body){opt.headers={"Content-Type":"application/json"};opt.body=JSON.stringify(body);}
+  const res=await fetch(path,opt);
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok){throw new Error(data.error||("HTTP "+res.status));}
+  return data;
+}
+async function act(path,body,label){
+  try{const r=await api(path,body);log(label||path,"success");if(r&&r.clamped)log("clamped to ±30° travel limit","error-log");refresh();return r;}
+  catch(e){showError(e.message);log(label+": "+e.message,"error-log");}
+}
+
+/* ---- trace chart ---- */
+const trace=[];
+function drawTrace(){
+  const c=$("trace"),ctx=c.getContext("2d");
+  const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;
+  if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const pad=6, span=30;
+  const y=v=>h/2 - (Math.max(-span,Math.min(span,v))/span)*(h/2-pad);
+  ctx.strokeStyle="#e2e8f0";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
+  if(trace.length<2)return;
+  const n=trace.length, x=i=>(i/(n-1))*w;
+  const line=(key,color)=>{ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+    trace.forEach((p,i)=>{const yy=y(p[key]);i?ctx.lineTo(x(i),yy):ctx.moveTo(x(i),yy);});ctx.stroke();};
+  line("tgt","#d97706"); line("enc","#059669");
+}
+
+/* ---- render ---- */
+function setStatus(cls,txt){const s=$("status");s.className="status "+cls;$("status-text").textContent=txt;}
+function render(d){
+  last=d;
+  const calibrated=d.calibrated;
+  needle("target-needle",d.target);
+  needle("enc-needle",calibrated?d.encoderMech:0);
+  $("enc-big").textContent=calibrated?fmt(d.encoderMech):"--";
+  $("tgt-big").textContent=fmt(d.target);
+
+  $("t-error").innerHTML=(calibrated?fmt(d.error):"--")+'<span class="unit">°</span>';
+  $("t-raw").textContent=d.encoderRaw;
+  $("t-cont").textContent=Math.round(d.encoderContinuous);
+  $("t-elec").innerHTML=fmt(d.encoderElec,2)+'<span class="unit">°</span>';
+  $("t-gain").textContent=calibrated?(fmt(d.resolutionGain,1)+"×"):"--";
+  $("t-cpd").textContent=calibrated?fmt(d.countsPerDeg,0):"--";
+
+  const field=d.weakField?"WEAK":d.underVoltage?"UNDERVOLT":d.overspeed?"OVERSPEED":"OK";
+  const fe=$("t-field");fe.textContent=field;fe.className="value "+(field==="OK"?"green":"red");
+  const link=d.encoderValid?"OK":"NO DATA";const le=$("t-link");le.textContent=link;le.className="value "+(d.encoderValid?"green":"red");
+
+  $("drive-tag").textContent=d.enabled?"ENERGIZED":"DE-ENERGIZED";
+  $("toggle").textContent=d.enabled?"Disable Drive":"Enable Drive";
+
+  // calibration panel
+  $("c-dpc").textContent=calibrated?d.degPerCount.toExponential(3):"--";
+  $("c-cpd").textContent=calibrated?fmt(d.countsPerDeg,0):"--";
+  $("c-gain").textContent=calibrated?(fmt(d.resolutionGain,1)+"×"):"--";
+  const ct=$("cal-tag");
+  if(d.calibrating){ct.textContent="CALIBRATING…";}
+  else if(calibrated){ct.textContent="CALIBRATED";ct.style.background="#ecfdf5";ct.style.color="#059669";ct.style.borderColor="#6ee7b7";
+    const note=$("cal-note");note.className="callout ok";note.textContent=`Calibrated: ${fmt(d.countsPerDeg,0)} counts/°  ·  ~${fmt(d.resolutionGain,1)}× the resolution of a single magnet.`;}
+  else{ct.textContent="NOT CALIBRATED";}
+
+  // PID panel
+  if(d.pidMode!==undefined){
+    const pt=$("pid-tag");
+    pt.textContent=d.autotuning?"AUTO-TUNING…":(d.pidMode?"PID ON":"OPEN-LOOP");
+    pt.style.background=d.pidMode?"#ecfdf5":"";pt.style.color=d.pidMode?"#059669":"";pt.style.borderColor=d.pidMode?"#6ee7b7":"";
+    $("pid-toggle").textContent=d.pidMode?"Turn PID Off":"Turn PID On";
+    $("p-kp").textContent=fmt(d.kp,1);$("p-ki").textContent=fmt(d.ki,1);$("p-kd").textContent=fmt(d.kd,2);
+    const bad=d.pidMessage&&(/FAIL|abort/i.test(d.pidMessage));
+    const note=$("pid-note");
+    if(d.autotuning){note.className="callout";note.textContent="Auto-tuning ("+(d.pidMessage||"running")+"): stepping the motor to measure the response — keep clear of the mechanism.";}
+    else if(bad){note.className="callout warn";note.textContent="Auto-tune "+d.pidMessage+". Re-check: calibrated, near 0°, drive enabled, then retry.";}
+    else if(d.pidTuned){note.className="callout ok";note.textContent="Tuned: Kp="+fmt(d.kp,1)+" Ki="+fmt(d.ki,1)+" Kd="+fmt(d.kd,2)+". "+(d.pidMode?"PID is holding/correcting your commanded angle.":"Turn PID On to hold & correct.");}
+    if(prevAutotuning&&!d.autotuning) log("PID auto-tune: "+(d.pidMessage||"done"),bad?"error-log":"success");
+    prevAutotuning=d.autotuning;
+  }
+
+  // status pill
+  if(d.fault)setStatus("fault","FAULT · "+(d.faultReason||""));
+  else if(d.autotuning)setStatus("calibrating","AUTO-TUNING");
+  else if(d.calibrating)setStatus("calibrating","CALIBRATING");
+  else if(!d.enabled)setStatus("disconnected","DISABLED");
+  else if(d.moving)setStatus("moving",d.pidMode?"PID MOVING":"MOVING");
+  else setStatus("ready",d.pidMode?"PID HOLDING":"READY");
+
+  // diagnostics
+  const g=d.diag;
+  if(g){
+    if(prevUptime!=null && g.uptimeMs < prevUptime-1500)
+      log("⚠ ESP REBOOTED — reset="+g.resetReason+", boot #"+g.bootCount,"error-log");
+    prevUptime=g.uptimeMs;
+    $("d-up").textContent=fmtUptime(g.uptimeMs);
+    $("d-heap").textContent=(g.freeHeap/1024).toFixed(0)+" KB";
+    $("d-minheap").textContent="min "+(g.minFreeHeap/1024).toFixed(0)+" KB";
+    $("d-rssi").textContent=g.rssi+" dBm";
+    $("d-boot").textContent=g.bootCount;
+    const re=$("d-reset");re.textContent=g.resetReason;
+    const clean=(g.resetReason==="POWERON"||g.resetReason==="SW"||g.resetReason==="EXT");
+    re.className="value "+(clean?"":"red");
+    const dr=$("d-drops");dr.textContent=g.wifiDrops;dr.className="value "+(g.wifiDrops>0?"amber":"");
+    $("d-dreason").textContent="reason "+g.lastDiscReason;
+    $("diag-tag").textContent="UP "+fmtUptime(g.uptimeMs);
+  }
+
+  // encoder slip alert
+  if(d.stats){
+    if(prevGlitches!=null && d.stats.glitches>prevGlitches)
+      log("⚠ encoder slip rejected — "+d.stats.glitches+" total (magnet gap / weak field)","error-log");
+    prevGlitches=d.stats.glitches;
+  }
+
+  // trace
+  if(calibrated){trace.push({tgt:d.target,enc:d.encoderMech});while(trace.length>240)trace.shift();drawTrace();}
+  $("sync").textContent=new Date().toLocaleTimeString();
+}
+
+async function refresh(){
+  try{const d=await api("/api/status");if(!online){online=true;log("connected","success");}render(d);}
+  catch(e){if(online){online=false;log("connection lost","error-log");}setStatus("disconnected","OFFLINE");}
+}
+
+/* ---- wiring ---- */
+$("cw").onclick=()=>{const v=parseFloat($("step-input").value);if(isFinite(v)&&v>0)act("/api/jog",{deltaDeg:v},`jog CW ${v}°`);};
+$("ccw").onclick=()=>{const v=parseFloat($("step-input").value);if(isFinite(v)&&v>0)act("/api/jog",{deltaDeg:-v},`jog CCW ${v}°`);};
+$("jogs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)act("/api/jog",{deltaDeg:parseFloat(b.dataset.jog)},`jog ${b.dataset.jog}°`);});
+$("goto-form").addEventListener("submit",e=>{e.preventDefault();const v=parseFloat($("goto-input").value);if(isFinite(v))act("/api/goto",{angle:v},`go to ${v}°`);});
+$("toggle").onclick=()=>act("/api/toggle-enable",{},"toggle drive");
+$("zero").onclick=()=>act("/api/zero",{},"set zero");
+$("clear-fault").onclick=()=>act("/api/clear-fault",{},"clear fault");
+$("stop").onclick=()=>act("/api/stop",{},"STOP");
+$("reset-stats").onclick=()=>act("/api/reset-stats",{},"reset stats");
+$("calibrate").onclick=()=>{const v=parseFloat($("sweep-input").value);trace.length=0;act("/api/calibrate",{sweepDeg:v},`calibrate (${v}° sweep)`);};
+$("dl-log").onclick=async()=>{try{const t=await (await fetch("/api/log")).text();const b=new Blob([t],{type:"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="esp-log-"+Date.now()+".txt";a.click();URL.revokeObjectURL(a.href);log("log downloaded","success");}catch(e){showError("download failed");}};
+$("view-log").onclick=async()=>{const v=$("log-view");if(v.style.display==="none"){try{v.textContent=await (await fetch("/api/log")).text();v.style.display="block";v.scrollTop=v.scrollHeight;$("view-log").textContent="Hide Log";}catch(e){showError("fetch failed");}}else{v.style.display="none";$("view-log").textContent="View Log";}};
+$("clear-log").onclick=()=>act("/api/log/clear",{},"clear log");
+$("pid-autotune").onclick=()=>{trace.length=0;act("/api/pid-autotune",{},"PID auto-tune start");};
+$("pid-toggle").onclick=()=>act("/api/pid-enable",{},"toggle PID");
+
+log("dashboard loaded");
+refresh();
+setInterval(refresh,200);
+window.addEventListener("resize",drawTrace);
+</script>
+</body>
+</html>

@@ -282,6 +282,27 @@ String statusJson() {
   doc["moving"] = moving;
   doc["fault"] = faulted;
   doc["mode"] = "open-loop";
+
+  // Encoder sub-object drives the live needle and encoder tiles on the main tab.
+  // Without this the dashboard's renderEncoder() sees no data and shows "--";
+  // the Encoder Lab tab works regardless because it polls /api/encoder/stream.
+  // Shaft angle is measured the same way the Lab does (raw relative to the zero
+  // reference, with the reversal flag), so the two tabs agree.
+  JsonObject enc = doc["encoder"].to<JsonObject>();
+  const EncRead r = readEncoder();
+  int32_t rel = static_cast<int32_t>(r.raw) - static_cast<int32_t>(encZeroRaw);
+  if (encReversed) rel = -rel;
+  const int32_t counts = static_cast<int32_t>(ENC_COUNTS_PER_REV);
+  rel = ((rel % counts) + counts) % counts;
+  const double encAngle = rel * 360.0 / ENC_COUNTS_PER_REV;
+  enc["connected"] = !r.noSignal;
+  enc["angle"] = encAngle;
+  enc["diff"] = shortestErrorDegrees(actual, encAngle);  // estimate - encoder, deg
+  enc["crcOk"] = r.crcOk;
+  enc["weakField"] = (r.status & 0x02) != 0;
+  enc["underVoltage"] = (r.status & 0x04) != 0;
+  enc["overspeed"] = (r.status & 0x01) != 0;
+
   String json;
   serializeJson(doc, json);
   return json;
@@ -567,6 +588,27 @@ void controlLoop() {
 // Does several reads and reports whether the encoder is talking over SPI, whether
 // the CRC validates, and whether the magnetic field is usable.
 void testEncoder() {
+  // --- TEMPORARY DIAGNOSTIC: dump the raw 6-byte SPI frame once. ---
+  // 0xFF bytes => MISO idle-high (pull-up, chip not responding): suspect power,
+  // CSN/GPIO22, or a broken encoder branch. 0x00 bytes => MISO held low:
+  // suspect unpowered encoder or MISO shorted to GND. Remove once diagnosed.
+  {
+    uint8_t dbg[6] = {static_cast<uint8_t>(MT6835_OP_ANGLE << 4),
+                      MT6835_REG_ANGLE1, 0, 0, 0, 0};
+    SPI.beginTransaction(encSpiSettings);
+    digitalWrite(ENC_CS_PIN, LOW);
+    SPI.transfer(dbg, sizeof(dbg));
+    digitalWrite(ENC_CS_PIN, HIGH);
+    SPI.endTransaction();
+    Serial.print("MT6835 raw frame:");
+    for (uint8_t b : dbg) {
+      Serial.print(' ');
+      if (b < 0x10) Serial.print('0');
+      Serial.print(b, HEX);
+    }
+    Serial.println();
+  }
+
   constexpr int kReads = 8;
   int good = 0, noSignal = 0, crcBad = 0;
   EncRead last = {0, 0, false, true};
@@ -607,6 +649,10 @@ void setupEncoder() {
   // the TMCStepper software-SPI path and reconfigures these pins as GPIO during
   // driver.begin(); the TMC is never accessed over SPI again, so hardware SPI can
   // safely own SCK/MISO/MOSI for the encoder for the rest of runtime.
+  // SPI.end() first: ESP32's SPI.begin() is a no-op if the bus was already begun
+  // (it was, in setupDriver()), so without this the pins are never re-attached to
+  // the SPI peripheral and the encoder reads nothing ("no signal").
+  SPI.end();
   SPI.begin(SCK_PIN, MISO_PIN, MOSI_PIN, ENC_CS_PIN);
   pinMode(ENC_CS_PIN, OUTPUT);
   digitalWrite(ENC_CS_PIN, HIGH);  // deselect

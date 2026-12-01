@@ -1,0 +1,15 @@
++00:00:00  ==== BOOT #1  reset=POWERON ====
++00:00:01  WIFI connected to AP
++00:00:02  WIFI got IP 10.158.100.190  RSSI=-64
++00:00:02  WIFI up 10.158.100.190 RSSI=-56
++00:00:02  HTTP server ready
++00:00:00  ==== BOOT #2  reset=POWERON ====
++00:00:02  WIFI connected to AP
++00:00:03  WIFI got IP 10.158.100.190  RSSI=-44
++00:00:04  WIFI up 10.158.100.190 RSSI=-42
++00:00:04  HTTP server ready
++00:00:00  ==== BOOT #3  reset=POWERON ====
++00:00:02  WIFI connected to AP
++00:00:04  WIFI got IP 10.158.100.190  RSSI=-49
++00:00:04  WIFI up 10.158.100.190 RSSI=-49
++00:00:04  HTTP server ready
