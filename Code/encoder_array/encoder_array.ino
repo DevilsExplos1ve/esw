@@ -46,16 +46,16 @@
 
 // ---------------- Wi-Fi credentials (same network as before) ----------------
 #ifndef WIFI_SSID
-#define WIFI_SSID "saketh"
+#define WIFI_SSID "Dan"
 #endif
 #ifndef WIFI_PASSWORD
-#define WIFI_PASSWORD "saketh12"
+#define WIFI_PASSWORD "mewt6566"
 #endif
 
 // ---------------- TMC5160 wiring (identical to the other sketches) ----------------
 constexpr uint8_t STEP_PIN = 2;
 constexpr uint8_t DIR_PIN = 15;
-constexpr uint8_t ENABLE_PIN = 4;   // DRV_ENN: LOW = driver on
+constexpr uint8_t ENABLE_PIN = 4;  // DRV_ENN: LOW = driver on
 constexpr uint8_t CS_PIN = 5;
 constexpr uint8_t MOSI_PIN = 23;
 constexpr uint8_t MISO_PIN = 19;
@@ -66,16 +66,16 @@ constexpr float R_SENSE = 0.075f;
 // (repeated reset=POWERON in the log). Raise again once VM has its own supply +
 // bulk cap. HOLD_MULTIPLIER cuts the standstill current so the idle draw is low.
 constexpr uint16_t MOTOR_CURRENT_MA = 500;
-constexpr float HOLD_MULTIPLIER = 0.3f;   // hold current = 30% of run current
+constexpr float HOLD_MULTIPLIER = 0.3f;  // hold current = 30% of run current
 
 constexpr bool ENABLE_ACTIVE_LOW = true;
-constexpr int8_t CLOCKWISE_LEVEL = HIGH;   // DIR level that produces +deg (CW)
+constexpr int8_t CLOCKWISE_LEVEL = HIGH;  // DIR level that produces +deg (CW)
 constexpr uint16_t MOTOR_FULL_STEPS_PER_REV = 200;
 constexpr uint16_t MICROSTEPS = 16;
-constexpr uint32_t STEP_PULSE_US = 3;      // STEP high time
+constexpr uint32_t STEP_PULSE_US = 3;  // STEP high time
 
 constexpr int64_t STEPS_PER_REV =
-    static_cast<int64_t>(MOTOR_FULL_STEPS_PER_REV) * MICROSTEPS;
+  static_cast<int64_t>(MOTOR_FULL_STEPS_PER_REV) * MICROSTEPS;
 constexpr double DEGREES_PER_STEP = 360.0 / STEPS_PER_REV;  // motor deg / micro-step
 
 // ---------------- Motion limits & speed ----------------
@@ -83,36 +83,40 @@ constexpr double DEGREES_PER_STEP = 360.0 / STEPS_PER_REV;  // motor deg / micro
 // of the start position as a safety margin.
 constexpr double MAX_TRAVEL_DEG = 30.0;
 constexpr int64_t MAX_TRAVEL_STEPS =
-    static_cast<int64_t>(MAX_TRAVEL_DEG / DEGREES_PER_STEP);  // ~266 micro-steps
+  static_cast<int64_t>(MAX_TRAVEL_DEG / DEGREES_PER_STEP);  // ~266 micro-steps
 
-constexpr double MOVE_SPEED_SPS = 600.0;   // micro-steps/s (~67 deg/s) -- gentle
+constexpr double MOVE_SPEED_SPS = 600.0;  // micro-steps/s (~67 deg/s) -- gentle
 constexpr uint32_t STEP_INTERVAL_US =
-    static_cast<uint32_t>(1e6 / MOVE_SPEED_SPS);
-constexpr uint32_t SETTLE_MS = 250;        // hold time before a calib checkpoint
+  static_cast<uint32_t>(1e6 / MOVE_SPEED_SPS);
+constexpr uint32_t SETTLE_MS = 250;  // hold time before a calib checkpoint
 
 // ---------------- MT6835 magnetic encoder ----------------
 constexpr uint8_t ENC_CS_PIN = 22;
-constexpr uint32_t ENC_SPI_HZ = 1000000;            // SPI mode 3, 1 MHz
+constexpr uint32_t ENC_SPI_HZ = 1000000;  // SPI mode 3, 1 MHz
 // The MT6835 reports a 21-bit angle, but the lowest bits are noise. We keep only
 // the top 14 bits (drop the 7 LSBs) for a quieter reading; the full 21-bit value
 // is still used to verify the CRC. 14 bits is 16384 counts per magnet period,
 // which with the ~30-period array is still far finer than we need.
 constexpr uint8_t ENC_RAW_BITS = 21;
-constexpr uint8_t ENC_DROP_BITS = 7;                // ignore the 7 noisy LSBs
+constexpr uint8_t ENC_DROP_BITS = 7;  // ignore the 7 noisy LSBs
 constexpr int32_t ENC_COUNTS_PER_REV =
-    1L << (ENC_RAW_BITS - ENC_DROP_BITS);           // 14-bit, 16384 counts/period
+  1L << (ENC_RAW_BITS - ENC_DROP_BITS);  // 14-bit, 16384 counts/period
 constexpr uint8_t MT6835_OP_ANGLE = 0x0A;
 constexpr uint8_t MT6835_REG_ANGLE1 = 0x03;
-constexpr uint32_t ENC_INTERVAL_US = 500;           // 2 kHz unwrap sampling
+constexpr uint32_t ENC_INTERVAL_US = 500;  // 2 kHz unwrap sampling
 
 // Single-magnet resolution at the same 14-bit depth, to report the array gain.
 constexpr double SINGLE_MAGNET_COUNTS_PER_DEG = ENC_COUNTS_PER_REV / 360.0;  // 45.5
-constexpr double MIN_CAL_COUNTS = 500.0;   // below this the sweep saw ~no field change
+constexpr double MIN_CAL_COUNTS = 500.0;                                     // below this the sweep saw ~no field change
 
 SPISettings encSpiSettings(ENC_SPI_HZ, MSBFIRST, SPI_MODE3);
 
 // Flag bits: F={OVER:1, WEAK:2, UV:4, CRC:8, NOSIG:16}
-enum : uint8_t { FLG_OVER = 1, FLG_WEAK = 2, FLG_UV = 4, FLG_CRC = 8, FLG_NOSIG = 16 };
+enum : uint8_t { FLG_OVER = 1,
+                 FLG_WEAK = 2,
+                 FLG_UV = 4,
+                 FLG_CRC = 8,
+                 FLG_NOSIG = 16 };
 
 // One decoded MT6835 reading. Declared before any function so the Arduino IDE's
 // auto-generated prototypes compile.
@@ -130,7 +134,7 @@ struct EncStats {
   uint32_t noSignal;
   uint32_t glitches;  // per-sample jumps too big to be real motion (slip rejected)
 };
-EncStats encStats = {0, 0, 0, 0, 0};
+EncStats encStats = { 0, 0, 0, 0, 0 };
 
 // A real move is tiny per sample (~tens of counts at our speed/rate); a jump this
 // large is a magnet-boundary / weak-field glitch and must NOT be integrated, or
@@ -147,26 +151,26 @@ int64_t encZeroContinuous = 0;  // reference set at boot and on Zero
 uint32_t encPrevRaw = 0;        // previous raw reading, for unwrapping
 bool encHavePrev = false;
 uint32_t encLastSampleUs = 0;
-EncRead lastRead = {0, 0, false, true};
+EncRead lastRead = { 0, 0, false, true };
 
 // ---------------- Calibration result ----------------
 bool calibrated = false;
-double degPerCount = 0.0;    // signed: mechanical deg per unwrapped count
-double countsPerDeg = 0.0;   // 1/degPerCount (magnitude = resolution)
-double resolutionGain = 0.0; // vs a single magnet (target ~30x)
+double degPerCount = 0.0;     // signed: mechanical deg per unwrapped count
+double countsPerDeg = 0.0;    // 1/degPerCount (magnitude = resolution)
+double resolutionGain = 0.0;  // vs a single magnet (target ~30x)
 
 // First-order EMA low-pass on the *displayed* mechanical angle. Cosmetic: steadies
 // the shown reading / plot. The PID still uses the raw angle so it isn't slowed by
 // filter lag. DISP_TAU is the time constant (bigger = smoother but laggier).
-constexpr double DISP_TAU = 0.02;   // 20 ms (~8 Hz)
+constexpr double DISP_TAU = 0.02;  // 20 ms (~8 Hz)
 double encMechFilt = 0;
 bool encFiltInit = false;
 
 // ---------------- Open-loop motion state ----------------
-int64_t currentStep = 0;     // micro-steps actually pulsed (0 at start/zero)
-int64_t targetStep = 0;      // commanded micro-step position
+int64_t currentStep = 0;  // micro-steps actually pulsed (0 at start/zero)
+int64_t targetStep = 0;   // commanded micro-step position
 uint32_t lastStepAtUs = 0;
-int lastDir = 0;             // +1/-1 currently asserted on DIR, 0 = idle
+int lastDir = 0;  // +1/-1 currently asserted on DIR, 0 = idle
 
 bool driveEnabled = false;
 bool fault = false;
@@ -179,14 +183,14 @@ const char *faultReason = "";
 // recorded with a running drop count. Nothing about the existing Wi-Fi connect
 // code is changed -- this only *observes* and logs.
 constexpr char LOG_PATH[] = "/log.txt";
-constexpr size_t MAX_LOG_BYTES = 48 * 1024;   // cap; compacted to the tail past this
+constexpr size_t MAX_LOG_BYTES = 48 * 1024;  // cap; compacted to the tail past this
 constexpr size_t KEEP_LOG_BYTES = 24 * 1024;
 bool fsReady = false;
 Preferences prefs;
 uint32_t bootCount = 0;
 const char *resetReasonStr = "UNKNOWN";
-uint32_t wifiDrops = 0;          // how many times the link dropped since boot
-uint32_t lastDiscReason = 0;     // last disconnect reason code
+uint32_t wifiDrops = 0;       // how many times the link dropped since boot
+uint32_t lastDiscReason = 0;  // last disconnect reason code
 static uint8_t gLogBuf[KEEP_LOG_BYTES];
 
 // Uptime-based timestamp (no RTC/NTP): +hh:mm:ss since boot. A line jumping back
@@ -259,8 +263,7 @@ void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
       logLine("WIFI connected to AP");
       break;
     case ARDUINO_EVENT_WIFI_STA_GOT_IP:
-      logLine(String("WIFI got IP ") + WiFi.localIP().toString() +
-              "  RSSI=" + WiFi.RSSI());
+      logLine(String("WIFI got IP ") + WiFi.localIP().toString() + "  RSSI=" + WiFi.RSSI());
       break;
     case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
       wifiDrops++;
@@ -273,7 +276,11 @@ void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
 }
 
 // ---------------- Calibration sequencer ----------------
-enum CalPhase { CAL_IDLE, CAL_GO_FWD, CAL_SETTLE_FWD, CAL_GO_BACK, CAL_SETTLE_BACK };
+enum CalPhase { CAL_IDLE,
+                CAL_GO_FWD,
+                CAL_SETTLE_FWD,
+                CAL_GO_BACK,
+                CAL_SETTLE_BACK };
 struct Calib {
   CalPhase phase = CAL_IDLE;
   uint32_t settleStart = 0;
@@ -307,8 +314,12 @@ void trip(const char *reason) {
 double encoderMechDeg() {
   return static_cast<double>(encContinuous - encZeroContinuous) * degPerCount;
 }
-double targetDeg() { return static_cast<double>(targetStep) * DEGREES_PER_STEP; }
-double commandedDeg() { return static_cast<double>(currentStep) * DEGREES_PER_STEP; }
+double targetDeg() {
+  return static_cast<double>(targetStep) * DEGREES_PER_STEP;
+}
+double commandedDeg() {
+  return static_cast<double>(currentStep) * DEGREES_PER_STEP;
+}
 
 // Reading expressed as electrical angle within the current period (0..360),
 // using the top 14 bits of the raw value.
@@ -362,8 +373,8 @@ uint8_t calculateAngleCrc(uint32_t rawAngle, uint8_t status) {
 }
 
 EncRead readEncoder() {
-  uint8_t frame[6] = {static_cast<uint8_t>(MT6835_OP_ANGLE << 4),
-                      MT6835_REG_ANGLE1, 0, 0, 0, 0};
+  uint8_t frame[6] = { static_cast<uint8_t>(MT6835_OP_ANGLE << 4),
+                       MT6835_REG_ANGLE1, 0, 0, 0, 0 };
   SPI.beginTransaction(encSpiSettings);
   digitalWrite(ENC_CS_PIN, LOW);
   SPI.transfer(frame, sizeof(frame));
@@ -371,9 +382,7 @@ EncRead readEncoder() {
   SPI.endTransaction();
 
   EncRead s;
-  s.raw = (static_cast<uint32_t>(frame[2]) << 13) |
-          (static_cast<uint32_t>(frame[3]) << 5) |
-          (static_cast<uint32_t>(frame[4]) >> 3);
+  s.raw = (static_cast<uint32_t>(frame[2]) << 13) | (static_cast<uint32_t>(frame[3]) << 5) | (static_cast<uint32_t>(frame[4]) >> 3);
   s.status = frame[4] & 0x07;
   s.crcOk = frame[5] == calculateAngleCrc(s.raw, s.status);
 
@@ -397,7 +406,7 @@ uint8_t encFlagsFor(const EncRead &r) {
 // moves well under half a magnetic period between samples (true at our 2 kHz
 // sampling and gentle move speed), so shortest-path on the 21-bit ring is safe.
 void foldEncoder(const EncRead &r) {
-  if (r.noSignal || !r.crcOk) return;  // skip bad reads; unwrap continuity is kept
+  if (r.noSignal || !r.crcOk) return;           // skip bad reads; unwrap continuity is kept
   const uint32_t cur = r.raw >> ENC_DROP_BITS;  // top 14 bits only
   if (!encHavePrev) {
     encPrevRaw = cur;
@@ -417,8 +426,7 @@ void foldEncoder(const EncRead &r) {
     encPrevRaw = cur;
     if (millis() - lastGlitchLogMs > 2000) {
       lastGlitchLogMs = millis();
-      logLine(String("ENC glitch: jump=") + d + " counts rejected (total " +
-              encStats.glitches + ") -- magnet gap / weak field?");
+      logLine(String("ENC glitch: jump=") + d + " counts rejected (total " + encStats.glitches + ") -- magnet gap / weak field?");
     }
     return;
   }
@@ -455,7 +463,9 @@ void encoderTick() {
 }
 
 // ---------------- Open-loop step generation ----------------
-bool atTarget() { return currentStep == targetStep; }
+bool atTarget() {
+  return currentStep == targetStep;
+}
 
 void motionStep() {
   if (!driveEnabled || fault || atTarget()) {
@@ -496,7 +506,7 @@ void startCalibration(double sweepDeg) {
 
 void finishCalibration() {
   const double commanded =
-      static_cast<double>(cal.stepB - cal.stepA) * DEGREES_PER_STEP;
+    static_cast<double>(cal.stepB - cal.stepA) * DEGREES_PER_STEP;
   const double countsFwd = static_cast<double>(cal.encB - cal.encA);
   const double countsBack = static_cast<double>(cal.encB - cal.encC);
   const double avgCounts = 0.5 * (countsFwd + countsBack);
@@ -514,8 +524,7 @@ void finishCalibration() {
   encFiltInit = false;  // re-seed the display filter at the new scale
   cal.phase = CAL_IDLE;
   cal.message = "calibrated";
-  logLine(String("CALIBRATED: ") + fabs(countsPerDeg) + " counts/deg, gain " +
-          resolutionGain + "x, glitches so far " + encStats.glitches);
+  logLine(String("CALIBRATED: ") + fabs(countsPerDeg) + " counts/deg, gain " + resolutionGain + "x, glitches so far " + encStats.glitches);
 }
 
 void calibrationTick() {
@@ -568,14 +577,14 @@ double derivFilt = 0;                      // filtered derivative state
 
 // Staged auto-tune parameters. The tuner drives repeated step moves and, from
 // the measured response of each one, raises Kp first, then Ki, then Kd.
-constexpr double TUNE_STEP_DEG = 6.0;        // step-test amplitude (well inside +-30)
-constexpr uint32_t TUNE_DRIVE_MS = 2200;     // observe each step response this long
-constexpr uint32_t TUNE_RETURN_MS = 1400;    // then drive back to 0
-constexpr uint32_t TUNE_SETTLE_MS = 400;     // settle at 0 before the next step
-constexpr uint32_t TUNE_SS_MS = 600;         // last part of the window = steady state
-constexpr double TUNE_SAFE_DEG = 14.0;       // abort if |angle| ever exceeds this
-constexpr uint32_t TUNE_TIMEOUT_MS = 200000; // overall safety timeout (~3.3 min)
-constexpr int TUNE_MAX_TRIALS = 12;          // max trials per stage
+constexpr double TUNE_STEP_DEG = 6.0;         // step-test amplitude (well inside +-30)
+constexpr uint32_t TUNE_DRIVE_MS = 2200;      // observe each step response this long
+constexpr uint32_t TUNE_RETURN_MS = 1400;     // then drive back to 0
+constexpr uint32_t TUNE_SETTLE_MS = 400;      // settle at 0 before the next step
+constexpr uint32_t TUNE_SS_MS = 600;          // last part of the window = steady state
+constexpr double TUNE_SAFE_DEG = 14.0;        // abort if |angle| ever exceeds this
+constexpr uint32_t TUNE_TIMEOUT_MS = 200000;  // overall safety timeout (~3.3 min)
+constexpr int TUNE_MAX_TRIALS = 12;           // max trials per stage
 
 constexpr double KP_START = 5.0, KP_FACTOR = 1.5, KP_MAX = 1500.0;
 constexpr double KI_START = 2.0, KI_FACTOR = 1.5, KI_MAX = 1500.0;
@@ -585,34 +594,41 @@ constexpr double OVERSHOOT_LIMIT = 0.30;   // I/D stages: keep overshoot under 3
 constexpr double SS_TOL_DEG = 0.15;        // I stage: null steady-state error to this
 constexpr double GAIN_CAP = 2000.0;        // clamp tuned gains to sane values
 
-enum ControlMode { MODE_OPEN, MODE_PID };
+enum ControlMode { MODE_OPEN,
+                   MODE_PID };
 ControlMode controlMode = MODE_OPEN;
 
 double kp = 0, ki = 0, kd = 0;
 bool pidTuned = false;
-double setpointDeg = 0;     // PID target angle (relative to zero)
+double setpointDeg = 0;  // PID target angle (relative to zero)
 double pidInteg = 0, pidPrevErr = 0;
 bool pidHavePrev = false;
-double ctrlSpeed = 0;       // last commanded step rate (steps/s), + = CW
+double ctrlSpeed = 0;  // last commanded step rate (steps/s), + = CW
 uint32_t lastPidUs = 0;
 
 // Auto-tune state machine. AT_IDLE = not running (kept so the rest of the code
 // can keep testing `at.phase != AT_IDLE`); the others are the per-trial phases.
-enum AtPhase { AT_IDLE, AT_SETTLE, AT_DRIVE, AT_RETURN, AT_EVAL };
-enum TuneStage { STAGE_P, STAGE_I, STAGE_D };
+enum AtPhase { AT_IDLE,
+               AT_SETTLE,
+               AT_DRIVE,
+               AT_RETURN,
+               AT_EVAL };
+enum TuneStage { STAGE_P,
+                 STAGE_I,
+                 STAGE_D };
 struct Autotune {
   AtPhase phase = AT_IDLE;
   TuneStage stage = STAGE_P;
-  uint32_t startMs = 0;      // overall start (for timeout)
+  uint32_t startMs = 0;  // overall start (for timeout)
   uint32_t phaseStart = 0;
   int trial = 0;
   double tKp = 0, tKi = 0, tKd = 0;  // gains under test this trial
   double kpFixed = 0, kiFixed = 0;   // gains locked in from finished stages
-  double bestVal = 0;        // best gain value seen in the current stage
-  double bestMetric = 1e9;   // best (lowest) overshoot seen (D stage)
+  double bestVal = 0;                // best gain value seen in the current stage
+  double bestMetric = 1e9;           // best (lowest) overshoot seen (D stage)
   // per-trial measurement
-  double maxMeas = 0;        // peak angle reached (for overshoot)
-  double ssSum = 0;          // steady-state |error| accumulator
+  double maxMeas = 0;  // peak angle reached (for overshoot)
+  double ssSum = 0;    // steady-state |error| accumulator
   int ssN = 0;
   const char *message = "";
 } at;
@@ -636,8 +652,14 @@ void stepAtRate(double speed) {
     return;
   }
   const int dir = speed > 0 ? 1 : -1;
-  if (dir > 0 && currentStep >= MAX_TRAVEL_STEPS) { lastDir = 0; return; }
-  if (dir < 0 && currentStep <= -MAX_TRAVEL_STEPS) { lastDir = 0; return; }
+  if (dir > 0 && currentStep >= MAX_TRAVEL_STEPS) {
+    lastDir = 0;
+    return;
+  }
+  if (dir < 0 && currentStep <= -MAX_TRAVEL_STEPS) {
+    lastDir = 0;
+    return;
+  }
 
   const uint32_t now = micros();
   if (dir != lastDir) {
@@ -695,15 +717,26 @@ void pidControlTick() {
 }
 
 const char *stageName() {
-  return at.stage == STAGE_P ? "P" : at.stage == STAGE_I ? "I" : "D";
+  return at.stage == STAGE_P ? "P" : at.stage == STAGE_I ? "I"
+                                                         : "D";
 }
 
 // Apply the gains for the current trial: finished stages are locked in, the
 // stage under test uses its trial value.
 void applyTrialGains() {
-  if (at.stage == STAGE_P) { kp = at.tKp; ki = 0; kd = 0; }
-  else if (at.stage == STAGE_I) { kp = at.kpFixed; ki = at.tKi; kd = 0; }
-  else { kp = at.kpFixed; ki = at.kiFixed; kd = at.tKd; }
+  if (at.stage == STAGE_P) {
+    kp = at.tKp;
+    ki = 0;
+    kd = 0;
+  } else if (at.stage == STAGE_I) {
+    kp = at.kpFixed;
+    ki = at.tKi;
+    kd = 0;
+  } else {
+    kp = at.kpFixed;
+    ki = at.kiFixed;
+    kd = at.tKd;
+  }
 }
 
 void tuneAbort(const char *why) {
@@ -737,7 +770,7 @@ void tuneNextTrial() {
   at.trial++;
   at.phase = AT_SETTLE;
   at.phaseStart = millis();
-  at.message = at.stage == STAGE_P ? "tuning P (Kp)"
+  at.message = at.stage == STAGE_P   ? "tuning P (Kp)"
                : at.stage == STAGE_I ? "tuning I (Ki)"
                                      : "tuning D (Kd)";
   applyTrialGains();
@@ -753,15 +786,13 @@ void tuneNextTrial() {
 void tuneEvaluate() {
   const double overshoot = (at.maxMeas - TUNE_STEP_DEG) / TUNE_STEP_DEG;
   const double ssError = at.ssN ? at.ssSum / at.ssN : 999.0;
-  logLine(String("TUNE ") + stageName() + " trial " + at.trial + ": Kp=" + kp +
-          " Ki=" + ki + " Kd=" + kd + " overshoot=" + (overshoot * 100.0) +
-          "% ssErr=" + ssError + "deg");
+  logLine(String("TUNE ") + stageName() + " trial " + at.trial + ": Kp=" + kp + " Ki=" + ki + " Kd=" + kd + " overshoot=" + (overshoot * 100.0) + "% ssErr=" + ssError + "deg");
 
   switch (at.stage) {
     case STAGE_P:
       // Raise Kp until the step overshoots ~15% (or we run out of room).
       if (overshoot < OVERSHOOT_TARGET && at.tKp < KP_MAX && at.trial < TUNE_MAX_TRIALS) {
-        at.bestVal = at.tKp;          // last stable Kp
+        at.bestVal = at.tKp;  // last stable Kp
         at.tKp *= KP_FACTOR;
       } else {
         at.kpFixed = (at.bestVal > 0 ? at.bestVal : at.tKp * 0.6);  // "good enough" P
@@ -779,7 +810,7 @@ void tuneEvaluate() {
         at.stage = STAGE_D;
         at.trial = 0;
         at.bestVal = 0;
-        at.bestMetric = overshoot;    // baseline overshoot to beat with D
+        at.bestMetric = overshoot;  // baseline overshoot to beat with D
         at.tKd = KD_START;
       } else if (overshoot > OVERSHOOT_LIMIT || at.tKi >= KI_MAX || at.trial >= TUNE_MAX_TRIALS) {
         at.kiFixed = (at.bestVal > 0 ? at.bestVal : at.tKi);
@@ -794,7 +825,10 @@ void tuneEvaluate() {
       break;
     case STAGE_D:
       // Raise Kd while it keeps reducing overshoot; keep the best.
-      if (overshoot < at.bestMetric) { at.bestMetric = overshoot; at.bestVal = at.tKd; }
+      if (overshoot < at.bestMetric) {
+        at.bestMetric = overshoot;
+        at.bestVal = at.tKd;
+      }
       if (at.tKd >= KD_MAX || at.trial >= TUNE_MAX_TRIALS) {
         kd = (at.bestVal > 0 ? at.bestVal : 0);
         tuneFinish();
@@ -812,9 +846,18 @@ void autotuneTick() {
   if (at.phase == AT_IDLE) return;
   const double meas = encoderMechDeg();
 
-  if (!driveEnabled || fault || !calibrated) { tuneAbort("aborted (drive/fault/cal)"); return; }
-  if (fabs(meas) > TUNE_SAFE_DEG) { tuneAbort("aborted (exceeded safe angle)"); return; }
-  if (millis() - at.startMs > TUNE_TIMEOUT_MS) { tuneAbort("aborted (timeout)"); return; }
+  if (!driveEnabled || fault || !calibrated) {
+    tuneAbort("aborted (drive/fault/cal)");
+    return;
+  }
+  if (fabs(meas) > TUNE_SAFE_DEG) {
+    tuneAbort("aborted (exceeded safe angle)");
+    return;
+  }
+  if (millis() - at.startMs > TUNE_TIMEOUT_MS) {
+    tuneAbort("aborted (timeout)");
+    return;
+  }
 
   const uint32_t el = millis() - at.phaseStart;
   switch (at.phase) {
@@ -833,8 +876,8 @@ void autotuneTick() {
       break;
     case AT_DRIVE:
       setpointDeg = TUNE_STEP_DEG;
-      if (meas > at.maxMeas) at.maxMeas = meas;        // track peak for overshoot
-      if (el > TUNE_DRIVE_MS - TUNE_SS_MS) {           // steady-state window
+      if (meas > at.maxMeas) at.maxMeas = meas;  // track peak for overshoot
+      if (el > TUNE_DRIVE_MS - TUNE_SS_MS) {     // steady-state window
         at.ssSum += fabs(TUNE_STEP_DEG - meas);
         at.ssN++;
       }
@@ -880,8 +923,8 @@ String statusJson() {
   doc["calibrated"] = calibrated;
   doc["calMessage"] = cal.message;
 
-  doc["target"] = displayTargetDeg();    // commanded angle, relative to start (deg)
-  doc["commanded"] = commandedDeg();     // steps pulsed so far (deg)
+  doc["target"] = displayTargetDeg();  // commanded angle, relative to start (deg)
+  doc["commanded"] = commandedDeg();   // steps pulsed so far (deg)
   doc["stepsRemaining"] = static_cast<long>(targetStep - currentStep);
   doc["maxTravel"] = MAX_TRAVEL_DEG;
 
@@ -896,10 +939,10 @@ String statusJson() {
   doc["pidMessage"] = at.message;
 
   doc["encoderValid"] = encOk;
-  doc["encoderMech"] = calibrated ? encMechFilt : 0.0;       // measured angle, EMA-smoothed
+  doc["encoderMech"] = calibrated ? encMechFilt : 0.0;          // measured angle, EMA-smoothed
   doc["encoderMechRaw"] = calibrated ? encoderMechDeg() : 0.0;  // unfiltered (PID feedback)
-  doc["encoderElec"] = encElecDeg();     // position within current period (deg)
-  doc["encoderRaw"] = lastRead.raw >> ENC_DROP_BITS;  // 14-bit value in use
+  doc["encoderElec"] = encElecDeg();                            // position within current period (deg)
+  doc["encoderRaw"] = lastRead.raw >> ENC_DROP_BITS;            // 14-bit value in use
   doc["encoderContinuous"] = static_cast<double>(encContinuous - encZeroContinuous);
   doc["error"] = calibrated ? (displayTargetDeg() - encMechFilt) : 0.0;
 
@@ -929,19 +972,21 @@ String statusJson() {
   diag["minFreeHeap"] = ESP.getMinFreeHeap();
   diag["rssi"] = (WiFi.status() == WL_CONNECTED) ? WiFi.RSSI() : 0;
 
-  doc["state"] = fault          ? "fault"
-                 : !driveEnabled ? "disabled"
-                 : autotuning    ? "autotuning"
-                 : calibrating   ? "calibrating"
-                 : controllerMoving() ? "moving"
+  doc["state"] = fault                       ? "fault"
+                 : !driveEnabled             ? "disabled"
+                 : autotuning                ? "autotuning"
+                 : calibrating               ? "calibrating"
+                 : controllerMoving()        ? "moving"
                  : (controlMode == MODE_PID) ? "holding"
-                                : "ready";
+                                             : "ready";
   String json;
   serializeJson(doc, json);
   return json;
 }
 
-void sendStatus() { server.send(200, "application/json", statusJson()); }
+void sendStatus() {
+  server.send(200, "application/json", statusJson());
+}
 
 void handleRoot() {
   File page = LittleFS.open("/index.html", "r");
@@ -992,8 +1037,7 @@ void handleJog() {
     clampedFlag = (clamped != wanted);
     targetStep = clamped;
   }
-  logLine(String("CMD jog ") + delta + "deg -> target " + displayTargetDeg() + "deg" +
-          (clampedFlag ? " (CLAMPED to +-30)" : ""));
+  logLine(String("CMD jog ") + delta + "deg -> target " + displayTargetDeg() + "deg" + (clampedFlag ? " (CLAMPED to +-30)" : ""));
   JsonDocument doc;
   doc["clamped"] = clampedFlag;
   doc["target"] = displayTargetDeg();
@@ -1030,10 +1074,10 @@ void handleGoto() {
 void handleStop() {
   cal.phase = CAL_IDLE;
   cal.message = "stopped";
-  at.phase = AT_IDLE;          // abort any auto-tune
+  at.phase = AT_IDLE;  // abort any auto-tune
   at.message = "stopped";
   ctrlSpeed = 0;
-  targetStep = currentStep;    // halt where we are (open-loop)
+  targetStep = currentStep;  // halt where we are (open-loop)
   if (controlMode == MODE_PID && calibrated)
     setpointDeg = encoderMechDeg();  // hold current angle under PID
   lastDir = 0;
@@ -1073,7 +1117,7 @@ void handleZero() {
   encZeroContinuous = encContinuous;
   currentStep = 0;
   targetStep = 0;
-  setpointDeg = 0;     // hold the new zero under PID
+  setpointDeg = 0;  // hold the new zero under PID
   pidInteg = 0;
   pidHavePrev = false;
   encFiltInit = false;  // re-seed the display filter at the new zero
@@ -1144,8 +1188,8 @@ void handlePidAutotune() {
   at.tKp = KP_START;
   at.startMs = millis();
   at.message = "tuning P";
-  controlMode = MODE_PID;    // the PID loop does the driving; the tuner supervises
-  tuneNextTrial();           // sets gains + enters the first settle/step
+  controlMode = MODE_PID;  // the PID loop does the driving; the tuner supervises
+  tuneNextTrial();         // sets gains + enters the first settle/step
   logLine("STAGED TUNE start (P -> I -> D)");
   sendStatus();
 }
@@ -1179,15 +1223,13 @@ void handlePidEnable() {
 // POST /api/pid-gains {kp,ki,kd}  -- set gains manually.
 void handlePidGains() {
   JsonDocument body;
-  if (deserializeJson(body, server.arg("plain")) || !body["kp"].is<double>() ||
-      !body["ki"].is<double>() || !body["kd"].is<double>()) {
+  if (deserializeJson(body, server.arg("plain")) || !body["kp"].is<double>() || !body["ki"].is<double>() || !body["kd"].is<double>()) {
     sendError(400, "Numeric kp, ki, kd are required.");
     return;
   }
   const double a = body["kp"].as<double>(), b = body["ki"].as<double>(),
                c = body["kd"].as<double>();
-  if (!isfinite(a) || !isfinite(b) || !isfinite(c) || a < 0 || b < 0 || c < 0 ||
-      a > GAIN_CAP || b > GAIN_CAP || c > GAIN_CAP) {
+  if (!isfinite(a) || !isfinite(b) || !isfinite(c) || a < 0 || b < 0 || c < 0 || a > GAIN_CAP || b > GAIN_CAP || c > GAIN_CAP) {
     sendError(400, "Gains must be 0..2000.");
     return;
   }
@@ -1202,7 +1244,7 @@ void handlePidGains() {
 }
 
 void handleResetStats() {
-  encStats = {0, 0, 0, 0, 0};
+  encStats = { 0, 0, 0, 0, 0 };
   sendStatus();
 }
 
@@ -1234,7 +1276,7 @@ void handleClearLog() {
 void testEncoder() {
   constexpr int kReads = 8;
   int good = 0, noSignal = 0;
-  EncRead last = {0, 0, false, true};
+  EncRead last = { 0, 0, false, true };
   for (int i = 0; i < kReads; i++) {
     last = readEncoder();
     if (last.noSignal) noSignal++;
@@ -1328,7 +1370,9 @@ void setup() {
   server.on("/api/reset-stats", HTTP_POST, handleResetStats);
   server.on("/api/log", HTTP_GET, handleGetLog);
   server.on("/api/log/clear", HTTP_POST, handleClearLog);
-  server.onNotFound([]() { sendError(404, "Not found."); });
+  server.onNotFound([]() {
+    sendError(404, "Not found.");
+  });
   server.begin();
   logLine("HTTP server ready");
   Serial.println("Magnet-array encoder reader ready (open-loop, no PID).");
@@ -1344,8 +1388,8 @@ void loop() {
   if (cal.phase != CAL_IDLE) {
     motionStep();
   } else if (at.phase != AT_IDLE) {
-    autotuneTick();      // supervisor: sets setpoint + trial gains
-    pidControlTick();    // drives the motor to that setpoint
+    autotuneTick();    // supervisor: sets setpoint + trial gains
+    pidControlTick();  // drives the motor to that setpoint
     stepAtRate(ctrlSpeed);
   } else if (controlMode == MODE_PID) {
     pidControlTick();
@@ -1358,8 +1402,7 @@ void loop() {
   static bool wasMoving = false;
   const bool moving = driveEnabled && !fault && controlMode == MODE_OPEN && !atTarget();
   if (wasMoving && !moving && cal.phase == CAL_IDLE) {
-    logLine(String("move done: target=") + targetDeg() + "deg enc=" +
-            (calibrated ? encoderMechDeg() : 0.0) + "deg step=" + (long)currentStep);
+    logLine(String("move done: target=") + targetDeg() + "deg enc=" + (calibrated ? encoderMechDeg() : 0.0) + "deg step=" + (long)currentStep);
   }
   wasMoving = moving;
 }

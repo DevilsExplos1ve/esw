@@ -12,7 +12,7 @@
 //  - ESP32 ADC is 12-bit: raw range 0..4095, ~0..3.3V.
 
 const int NUM_PD = 5;
-const int pdPins[NUM_PD] = {32, 33, 34, 35, 36};
+const int pdPins[NUM_PD] = {33, 32, 35, 34, 36};
 
 const int SAMPLES = 16;   // readings averaged per point (more = smoother/slower)
 
